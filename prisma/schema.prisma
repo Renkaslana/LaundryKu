@@ -1,0 +1,539 @@
+// Aturan (PRD §13.3): field camelCase, kolom snake_case; uang Decimal(12,2), tidak pernah float.
+//
+// Isolasi tenant:
+// - Semua tabel milik laundry punya laundryId, termasuk tabel anak (order_items dll).
+// - Relasi antar tabel milik laundry memakai FK komposit (xId, laundryId) -> (id, laundryId),
+//   jadi database sendiri menolak baris yang menunjuk ke data laundry lain.
+// - Default laundryId membaca setting Postgres yang tidak pernah diisi aplikasi. Gunanya:
+//   tipe `create` tidak mewajibkan laundryId (tenantDb() yang mengisi), sedangkan insert
+//   yang lupa mengisinya gagal dengan error, bukan masuk ke tenant yang salah.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LaundryStatus {
+  active
+  suspended
+
+  @@map("laundry_status")
+}
+
+enum UserRole {
+  super_admin
+  owner
+  cashier
+
+  @@map("user_role")
+}
+
+enum SubscriptionStatus {
+  trial
+  active
+  grace
+  expired
+  cancelled
+
+  @@map("subscription_status")
+}
+
+enum SubscriptionPaymentStatus {
+  pending
+  approved
+  rejected
+
+  @@map("subscription_payment_status")
+}
+
+enum ServiceUnit {
+  kg
+  pcs
+  pair
+  meter
+
+  @@map("service_unit")
+}
+
+enum OrderStatus {
+  received
+  washing
+  ironing
+  done
+  picked_up
+  cancelled
+
+  @@map("order_status")
+}
+
+enum PaymentStatus {
+  unpaid
+  partial
+  paid
+
+  @@map("payment_status")
+}
+
+enum PaymentMethod {
+  cash
+  qris
+  transfer
+
+  @@map("payment_method")
+}
+
+enum WaProvider {
+  fonnte
+  waha
+
+  @@map("wa_provider")
+}
+
+enum WaDeviceStatus {
+  connected
+  disconnected
+
+  @@map("wa_device_status")
+}
+
+enum MessageEvent {
+  order_received
+  order_done
+  pickup_reminder
+  payment_received
+
+  @@map("message_event")
+}
+
+/// MessageEvent + subscription_reminder (§15.1), yang dikirim ke owner dan templatenya tidak bisa diubah laundry.
+enum NotificationEvent {
+  order_received
+  order_done
+  pickup_reminder
+  payment_received
+  subscription_reminder
+
+  @@map("notification_event")
+}
+
+enum NotificationStatus {
+  queued
+  sent
+  failed
+
+  @@map("notification_status")
+}
+
+model Laundry {
+  id                BigInt        @id @default(autoincrement())
+  name              String        @db.VarChar(100)
+  slug              String        @unique @db.VarChar(120)
+  ownerName         String        @map("owner_name") @db.VarChar(100)
+  phone             String        @db.VarChar(20)
+  email             String        @db.VarChar(150)
+  address           String?
+  openingHours      String?       @map("opening_hours") @db.VarChar(100)
+  logoPath          String?       @map("logo_path") @db.VarChar(255)
+  qrisPath          String?       @map("qris_path") @db.VarChar(255)
+  bankName          String?       @map("bank_name") @db.VarChar(50)
+  bankAccountName   String?       @map("bank_account_name") @db.VarChar(100)
+  bankAccountNumber String?       @map("bank_account_number") @db.VarChar(50)
+  invoicePrefix     String        @default("LD") @map("invoice_prefix") @db.VarChar(10)
+  /// Penghitung kode nota: bulan berjalan (YYMM, WIB) dan nomor terakhir. Lihat nextOrderCode().
+  invoicePeriod     String        @default("") @map("invoice_period") @db.VarChar(4)
+  invoiceSequence   Int           @default(0) @map("invoice_sequence")
+  weightRounding    Decimal       @default(0.10) @map("weight_rounding") @db.Decimal(3, 2)
+  receiptFooter     String?       @map("receipt_footer")
+  status            LaundryStatus @default(active)
+  /// Diisi saat wizard onboarding selesai atau dilewati.
+  onboardedAt       DateTime?     @map("onboarded_at") @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt         DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  users                User[]
+  subscriptions        Subscription[]
+  subscriptionPayments SubscriptionPayment[]
+  services             Service[]
+  customers            Customer[]
+  orders               Order[]
+  orderItems           OrderItem[]
+  payments             Payment[]
+  orderStatusLogs      OrderStatusLog[]
+  waDevice             WaDevice?
+  messageTemplates     MessageTemplate[]
+  notifications        Notification[]
+  activityLogs         ActivityLog[]
+
+  @@map("laundries")
+}
+
+/// Hash password ada di accounts.password (dikelola Better Auth), bukan di sini.
+/// CHECK di migrasi: laundry_id kosong jika dan hanya jika role = super_admin.
+model User {
+  id            BigInt    @id @default(autoincrement())
+  laundryId     BigInt?   @map("laundry_id")
+  name          String    @db.VarChar(100)
+  email         String    @unique @db.VarChar(150)
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  /// Unik karena dipakai untuk login (F1.2).
+  phone         String?   @unique @db.VarChar(20)
+  role          UserRole
+  isActive      Boolean   @default(true) @map("is_active")
+  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  laundry                      Laundry?              @relation(fields: [laundryId], references: [id])
+  sessions                     Session[]
+  accounts                     Account[]
+  createdOrders                Order[]
+  receivedPayments             Payment[]
+  orderStatusLogs              OrderStatusLog[]
+  reviewedSubscriptionPayments SubscriptionPayment[]
+  activityLogs                 ActivityLog[]
+
+  @@unique([id, laundryId])
+  @@index([laundryId])
+  @@map("users")
+}
+
+model Plan {
+  id           BigInt  @id @default(autoincrement())
+  code         String  @unique @db.VarChar(30)
+  name         String  @db.VarChar(50)
+  priceMonthly Decimal @map("price_monthly") @db.Decimal(12, 2)
+  features     Json
+  /// null = tidak terbatas
+  maxCashiers  Int?    @map("max_cashiers")
+  isActive     Boolean @default(true) @map("is_active")
+
+  subscriptions        Subscription[]
+  subscriptionPayments SubscriptionPayment[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id           BigInt             @id @default(autoincrement())
+  laundryId    BigInt             @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  planId       BigInt             @map("plan_id")
+  status       SubscriptionStatus
+  startsAt     DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime           @map("ends_at") @db.Timestamptz(3)
+  trialEndsAt  DateTime?          @map("trial_ends_at") @db.Timestamptz(3)
+  /// Pengingat terakhir untuk tanggal berakhir ini: 7, 3, atau 0 (hari). Dikosongkan saat diperpanjang.
+  lastReminder Int?               @map("last_reminder") @db.SmallInt
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  laundry  Laundry               @relation(fields: [laundryId], references: [id])
+  plan     Plan                  @relation(fields: [planId], references: [id])
+  payments SubscriptionPayment[]
+
+  @@unique([id, laundryId])
+  @@index([laundryId])
+  @@index([status, endsAt])
+  @@map("subscriptions")
+}
+
+model SubscriptionPayment {
+  id             BigInt                    @id @default(autoincrement())
+  laundryId      BigInt                    @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  subscriptionId BigInt                    @map("subscription_id")
+  /// Paket yang dibayar; bisa berbeda dari paket langganan saat ini.
+  planId         BigInt                    @map("plan_id")
+  amount         Decimal                   @db.Decimal(12, 2)
+  months         Int                       @default(1)
+  method         PaymentMethod
+  proofPath      String?                   @map("proof_path") @db.VarChar(255)
+  status         SubscriptionPaymentStatus @default(pending)
+  reviewedById   BigInt?                   @map("reviewed_by")
+  reviewedAt     DateTime?                 @map("reviewed_at") @db.Timestamptz(3)
+  note           String?
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  laundry      Laundry      @relation(fields: [laundryId], references: [id])
+  subscription Subscription @relation(fields: [subscriptionId, laundryId], references: [id, laundryId])
+  plan         Plan         @relation(fields: [planId], references: [id])
+  /// Admin LaundryKu, jadi FK biasa (admin tidak punya laundryId).
+  reviewedBy   User?        @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([laundryId])
+  @@index([subscriptionId])
+  @@index([status])
+  @@map("subscription_payments")
+}
+
+model Service {
+  id            BigInt      @id @default(autoincrement())
+  laundryId     BigInt      @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  name          String      @db.VarChar(100)
+  unit          ServiceUnit
+  price         Decimal     @db.Decimal(12, 2)
+  durationHours Int         @map("duration_hours")
+  minQty        Decimal     @default(0) @map("min_qty") @db.Decimal(8, 2)
+  isActive      Boolean     @default(true) @map("is_active")
+  sortOrder     Int         @default(0) @map("sort_order")
+
+  laundry    Laundry     @relation(fields: [laundryId], references: [id])
+  orderItems OrderItem[]
+
+  @@unique([id, laundryId])
+  @@index([laundryId])
+  @@map("services")
+}
+
+model Customer {
+  id        BigInt   @id @default(autoincrement())
+  laundryId BigInt   @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  name      String   @db.VarChar(100)
+  phone     String   @db.VarChar(20)
+  address   String?
+  notes     String?
+  waOptOut  Boolean  @default(false) @map("wa_opt_out")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  laundry Laundry @relation(fields: [laundryId], references: [id])
+  orders  Order[]
+
+  @@unique([id, laundryId])
+  @@unique([laundryId, phone])
+  @@map("customers")
+}
+
+model Order {
+  id              BigInt        @id @default(autoincrement())
+  laundryId       BigInt        @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  customerId      BigInt        @map("customer_id")
+  code            String        @db.VarChar(30)
+  publicToken     String        @unique @map("public_token") @db.Char(12)
+  status          OrderStatus   @default(received)
+  paymentStatus   PaymentStatus @default(unpaid) @map("payment_status")
+  subtotal        Decimal       @db.Decimal(12, 2)
+  discount        Decimal       @default(0) @db.Decimal(12, 2)
+  total           Decimal       @db.Decimal(12, 2)
+  /// Cache total payments; dihitung ulang tiap ada pembayaran.
+  paidAmount      Decimal       @default(0) @map("paid_amount") @db.Decimal(12, 2)
+  notes           String?
+  estimatedDoneAt DateTime      @map("estimated_done_at") @db.Timestamptz(3)
+  doneAt          DateTime?     @map("done_at") @db.Timestamptz(3)
+  pickedUpAt      DateTime?     @map("picked_up_at") @db.Timestamptz(3)
+  cancelledAt     DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  cancelReason    String?       @map("cancel_reason")
+  reminderCount   Int           @default(0) @map("reminder_count") @db.SmallInt
+  createdById     BigInt        @map("created_by")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(3)
+
+  laundry       Laundry          @relation(fields: [laundryId], references: [id])
+  customer      Customer         @relation(fields: [customerId, laundryId], references: [id, laundryId])
+  createdBy     User             @relation(fields: [createdById, laundryId], references: [id, laundryId])
+  items         OrderItem[]
+  payments      Payment[]
+  statusLogs    OrderStatusLog[]
+  notifications Notification[]
+
+  @@unique([id, laundryId])
+  @@unique([laundryId, code])
+  @@index([laundryId, status])
+  @@index([laundryId, createdAt])
+  @@index([customerId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          BigInt      @id @default(autoincrement())
+  laundryId   BigInt      @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  orderId     BigInt      @map("order_id")
+  serviceId   BigInt      @map("service_id")
+  /// Snapshot saat order dibuat; tidak ikut berubah jika layanan diubah.
+  serviceName String      @map("service_name") @db.VarChar(100)
+  unit        ServiceUnit
+  qty         Decimal     @db.Decimal(8, 2)
+  /// Snapshot harga per satuan.
+  price       Decimal     @db.Decimal(12, 2)
+  subtotal    Decimal     @db.Decimal(12, 2)
+
+  laundry Laundry @relation(fields: [laundryId], references: [id])
+  order   Order   @relation(fields: [orderId, laundryId], references: [id, laundryId])
+  service Service @relation(fields: [serviceId, laundryId], references: [id, laundryId])
+
+  @@index([laundryId])
+  @@index([orderId])
+  @@index([serviceId])
+  @@map("order_items")
+}
+
+model Payment {
+  id           BigInt        @id @default(autoincrement())
+  laundryId    BigInt        @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  orderId      BigInt        @map("order_id")
+  amount       Decimal       @db.Decimal(12, 2)
+  method       PaymentMethod
+  cashReceived Decimal?      @map("cash_received") @db.Decimal(12, 2)
+  change       Decimal?      @db.Decimal(12, 2)
+  proofPath    String?       @map("proof_path") @db.VarChar(255)
+  receivedById BigInt        @map("received_by")
+  paidAt       DateTime      @default(now()) @map("paid_at") @db.Timestamptz(3)
+
+  laundry    Laundry @relation(fields: [laundryId], references: [id])
+  order      Order   @relation(fields: [orderId, laundryId], references: [id, laundryId])
+  receivedBy User    @relation(fields: [receivedById, laundryId], references: [id, laundryId])
+
+  @@index([laundryId, paidAt])
+  @@index([orderId])
+  @@map("payments")
+}
+
+model OrderStatusLog {
+  id          BigInt       @id @default(autoincrement())
+  laundryId   BigInt       @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  orderId     BigInt       @map("order_id")
+  /// null untuk log pertama (order dibuat)
+  fromStatus  OrderStatus? @map("from_status")
+  toStatus    OrderStatus  @map("to_status")
+  changedById BigInt       @map("changed_by")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  laundry   Laundry @relation(fields: [laundryId], references: [id])
+  order     Order   @relation(fields: [orderId, laundryId], references: [id, laundryId])
+  changedBy User    @relation(fields: [changedById, laundryId], references: [id, laundryId])
+
+  @@index([laundryId])
+  @@index([orderId])
+  @@map("order_status_logs")
+}
+
+model WaDevice {
+  id            BigInt         @id @default(autoincrement())
+  /// Satu laundry satu nomor pengirim.
+  laundryId     BigInt         @unique @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  provider      WaProvider
+  /// Terenkripsi AES-256-GCM (§18), jangan simpan teks asli.
+  deviceToken   String         @map("device_token")
+  phone         String         @db.VarChar(20)
+  status        WaDeviceStatus @default(disconnected)
+  lastCheckedAt DateTime?      @map("last_checked_at") @db.Timestamptz(3)
+  /// Giliran kirim berikutnya; menjaga jeda acak antar-pesan (§15.2).
+  nextSendAt    DateTime?      @map("next_send_at") @db.Timestamptz(3)
+
+  laundry Laundry @relation(fields: [laundryId], references: [id])
+
+  @@map("wa_devices")
+}
+
+model MessageTemplate {
+  id        BigInt       @id @default(autoincrement())
+  laundryId BigInt       @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  event     MessageEvent
+  body      String
+  isActive  Boolean      @default(true) @map("is_active")
+
+  laundry Laundry @relation(fields: [laundryId], references: [id])
+
+  @@unique([laundryId, event])
+  @@map("message_templates")
+}
+
+model Notification {
+  id                BigInt             @id @default(autoincrement())
+  laundryId         BigInt             @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  orderId           BigInt?            @map("order_id")
+  customerPhone     String             @map("customer_phone") @db.VarChar(20)
+  event             NotificationEvent
+  body              String
+  status            NotificationStatus @default(queued)
+  providerMessageId String?            @map("provider_message_id") @db.VarChar(100)
+  error             String?
+  attempts          Int                @default(0) @db.SmallInt
+  sentAt            DateTime?          @map("sent_at") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  laundry Laundry @relation(fields: [laundryId], references: [id])
+  /// Restrict: SetNull pada FK komposit akan ikut mengosongkan laundry_id.
+  order   Order?  @relation(fields: [orderId, laundryId], references: [id, laundryId], onDelete: Restrict)
+
+  @@index([laundryId, createdAt])
+  @@index([orderId])
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id          BigInt   @id @default(autoincrement())
+  laundryId   BigInt   @default(dbgenerated("(current_setting('app.laundry_id'::text))::bigint")) @map("laundry_id")
+  userId      BigInt   @map("user_id")
+  action      String   @db.VarChar(100)
+  subjectType String   @map("subject_type") @db.VarChar(50)
+  subjectId   BigInt   @map("subject_id")
+  changes     Json?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  laundry Laundry @relation(fields: [laundryId], references: [id])
+  /// FK biasa: pelakunya bisa admin LaundryKu (impersonate, F12).
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@index([laundryId, createdAt])
+  @@index([userId])
+  @@map("activity_logs")
+}
+
+// ---------- Better Auth ----------
+
+model Session {
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    BigInt    @id @default(autoincrement())
+  userId                BigInt    @map("user_id")
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  /// Hash password untuk providerId = "credential".
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         BigInt   @id @default(autoincrement())
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}

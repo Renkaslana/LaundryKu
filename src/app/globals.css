@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Mode gelap (P1) lewat class .dark, bukan otomatis mengikuti HP, karena paletnya belum ada. */
+@custom-variant dark (&:is(.dark *));
+
+/* Palet PRD §17.0. Nama token mengikuti shadcn/ui. */
+:root {
+  --radius: 0.75rem;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9; /* latar hover shadcn, bukan warna aksen brand */
+  --accent-foreground: #0f172a;
+  --brand-accent: #14b8a6;
+  --success: #16a34a;
+  --warning: #f59e0b;
+  --destructive: #dc2626;
+  /* Warna status cucian §17.2, digelapkan agar teksnya terbaca (WCAG AA). */
+  --status-received: #475569;
+  --status-washing: #1d4ed8;
+  --status-ironing: #7e22ce;
+  --status-done: #15803d;
+  --status-picked-up: #14532d;
+  --status-cancelled: #b91c1c;
+  --payment-partial: #92400e;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #2563eb;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-status-received: var(--status-received);
+  --color-status-washing: var(--status-washing);
+  --color-status-ironing: var(--status-ironing);
+  --color-status-done: var(--status-done);
+  --color-status-picked-up: var(--status-picked-up);
+  --color-status-cancelled: var(--status-cancelled);
+  --color-payment-partial: var(--payment-partial);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

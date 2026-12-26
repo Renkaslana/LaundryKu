@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+src/generated/
+/storage/
+/.local/
+.DS_Store
+/.taste-skill/
+/.claude/settings.local.json
