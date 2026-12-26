@@ -41,12 +41,30 @@ export const passwordSchema = z
   .max(128, "Password maksimal 128 karakter");
 
 export const registerSchema = z.object({
-  laundryName: text("Nama laundry", 100),
-  ownerName: text("Nama pemilik", 100),
+  laundryName: text("Nama usaha laundry", 100),
+  ownerName: text("Nama lengkap", 100),
   phone,
   email,
   password: passwordSchema,
 });
+
+/** Isian form saja: ulangi password dan persetujuan tidak ikut dikirim ke server. */
+export const registerFormSchema = registerSchema
+  .extend({
+    confirmPassword: z.string().min(1, "Ulangi password Anda"),
+    agree: z
+      .boolean()
+      .refine((agree) => agree, "Setujui dulu untuk membuat akun"),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Password tidak sama",
+    // Tetap diperiksa walau isian lain masih salah.
+    when: ({ value }) => {
+      const { password, confirmPassword } = value as Record<string, unknown>;
+      return Boolean(password && confirmPassword);
+    },
+  });
 
 /** Boleh kosong; jika diisi harus lolos `schema` dan memakai pesan errornya. */
 const blankOr = (schema: z.ZodType<string, string>) =>
@@ -246,7 +264,7 @@ export type TemplateInput = z.input<typeof templateSchema>;
 export type OrderInput = z.input<typeof orderSchema>;
 export type PaymentInput = z.input<typeof paymentSchema>;
 export type CancelInput = z.input<typeof cancelSchema>;
-export type RegisterInput = z.input<typeof registerSchema>;
+export type RegisterFormInput = z.input<typeof registerFormSchema>;
 export type ProfileInput = z.input<typeof profileSchema>;
 export type BankInput = z.input<typeof bankSchema>;
 export type ReceiptInput = z.input<typeof receiptSchema>;

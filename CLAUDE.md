@@ -8,7 +8,7 @@ SaaS manajemen laundry kiloan (multi-tenant, PWA, Bahasa Indonesia). Sumber kebu
 
 ## Perintah
 
-Laptop pemilik proyek (Windows, tanpa Docker dan pnpm): klik dua kali `mulai.cmd`, atau `node scripts/local.mjs`. Skrip ini menyalakan PostgreSQL dan Redis dari program yang sudah terpasang dengan data sendiri di `.local/`, lalu migrasi, seed, data contoh, web, dan worker. Akun uji ada di `src/server/demo-accounts.ts` dan bisa dipilih di halaman masuk jika `DEMO_LOGIN=1` (tidak pernah tampil di produksi). Mulai dari nol: matikan, lalu hapus `.local/` dan `storage/`. PostgreSQL di port 5432 bukan milik proyek ini, jangan disentuh.
+Laptop pemilik proyek (Windows, tanpa Docker dan pnpm): klik dua kali `mulai.cmd`, atau `node scripts/local.mjs`. Skrip ini menyalakan PostgreSQL dan Redis dari program yang sudah terpasang dengan data sendiri di `.local/`, lalu migrasi, seed, data contoh, web, dan worker. Halaman masuk menampilkan tiga akun uji (pemilik, kasir, admin); akun untuk keadaan lain ditulis di `src/server/demo-accounts.ts` dan diketik sendiri. Pilihannya tampil jika `DEMO_LOGIN=1` (tidak pernah tampil di produksi). Mulai dari nol: matikan, lalu hapus `.local/` dan `storage/`. PostgreSQL di port 5432 bukan milik proyek ini, jangan disentuh.
 
 ```bash
 corepack enable pnpm                # sekali saja; versi pnpm dikunci di package.json
@@ -119,6 +119,7 @@ const { db } = await requireTenantPage("owner");
 - **Batas client/server:** kirim id dan `Decimal` sebagai string. Id dari client dibaca dengan `idSchema`.
 - **Audit:** perubahan harga, rekening, dan QRIS dicatat di `activity_logs`; lakukan hal yang sama untuk aksi penting lain (§18).
 - **Login:** lewat `authClient` (HTTP), bukan `auth.api` di server action, supaya rate limit berlaku.
+- **Halaman Masuk dan Daftar:** kedua form hidup di `(auth)/(akun)/layout.tsx` (`AuthExperience`), bukan di halamannya, supaya isian tidak hilang dan bisa beranimasi saat pindah. Panel foto ada di `(auth)/layout.tsx` dan tidak boleh ikut bergerak. Total transisi sekitar 750 ms, pengecualian dari batas 250 ms. `/login` dan `/register` dialihkan ke `/masuk` dan `/daftar`. Isian baru memakai `AuthField`.
 - **Uang:** kolom `Decimal(12,2)`. Order dihitung `order-calc.ts` dengan bilangan bulat (rupiah, dan jumlah dalam perseratus), jangan `number` desimal. Client hanya menampilkan pratinjau; server selalu menghitung ulang.
 - **Pembayaran:** hanya lewat `recordPayment()`/`deletePayment()`, yang mengunci baris order lalu menghitung ulang `paidAmount` dan `paymentStatus` dari tabel `payments`. Bayar tidak boleh melebihi sisa. Hapus pembayaran khusus owner dan tercatat di `activity_logs`. Order yang sudah dibayar baru bisa dibatalkan setelah pembayarannya dihapus.
 - **Omzet** = uang diterima dari tabel `payments` menurut `paidAt`, bukan nilai order. Query pembayaran selalu menyertakan `order: { deletedAt: null }`. Batas hari, minggu (mulai Senin), dan bulan menurut WIB lewat `period.ts`.
@@ -167,6 +168,6 @@ const { db } = await requireTenantPage("owner");
 
 - WAHA tidak dibuat (keputusan: Fonnte saja).
 - Unggah bukti transfer oleh pelanggan (F8.6, P1, khusus Pro): belum dibuat. Kanban (F5.8, P1) belum dibuat.
-- Halaman legal (syarat dan privasi) belum ada, jadi belum ditautkan di kaki halaman depan. Testimoni menunggu laundry percontohan: isi `TESTIMONIALS` di `content.ts`, lalu bagian dan menunya muncul sendiri.
+- Halaman `/syarat` dan `/privasi` baru berisi keterangan "masih disusun"; isi naskahnya sebelum dibuka untuk umum. Persetujuan di form daftar belum disimpan di database. Testimoni menunggu laundry percontohan: isi `TESTIMONIALS` di `content.ts`, lalu bagian dan menunya muncul sendiri.
 - PWA (F13), masuk sebagai owner oleh admin (impersonate, P1): belum dibuat. Laporan status terkirim dari webhook Fonnte: belum dibuat.
 - Sebelum produksi (Sprint 7): `Dockerfile.worker` (`tsx` masih devDependency), kosongkan `WHATSAPP_GATEWAY`, isi `ENCRYPTION_KEY`, `SMTP_URL`, dan `BILLING_*`, pindahkan `storage.ts` ke S3/R2 atau volume permanen, dan pastikan reverse proxy menimpa `X-Forwarded-For` karena rate limit bergantung padanya.

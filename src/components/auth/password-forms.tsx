@@ -1,18 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LockKeyhole, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { SubmitButton, submitTo, TextField } from "@/components/app/form";
+import { submitTo } from "@/components/app/form";
 import { Button } from "@/components/ui/button";
-import { FieldGroup } from "@/components/ui/field";
 import { authClient } from "@/lib/auth-client";
 import { passwordSchema } from "@/lib/schemas";
+import { AuthField } from "./auth-field";
 import { AuthHeading } from "./auth-heading";
+import { AuthSubmit } from "./auth-submit";
 
 const emailSchema = z.object({
   email: z.string().trim().pipe(z.email("Email tidak valid")),
@@ -31,7 +33,11 @@ export function ForgotPasswordForm() {
           Jika email itu terdaftar, tautan untuk membuat password baru sudah
           kami kirim.
         </AuthHeading>
-        <Button asChild variant="outline" className="w-full">
+        <Button
+          asChild
+          variant="outline"
+          className="h-12 w-full rounded-xl text-base"
+        >
           <Link href="/masuk">Kembali ke halaman masuk</Link>
         </Button>
       </>
@@ -43,6 +49,7 @@ export function ForgotPasswordForm() {
         Isi email akun Anda, kami kirim tautan untuk membuat password baru.
       </AuthHeading>
       <form
+        method="post"
         noValidate
         onSubmit={submitTo(
           form,
@@ -58,16 +65,22 @@ export function ForgotPasswordForm() {
           () => setSent(true),
         )}
       >
-        <FieldGroup>
-          <TextField
+        <div className="space-y-6">
+          <AuthField
             form={form}
             name="email"
             label="Email"
+            icon={Mail}
             type="email"
             autoComplete="email"
           />
-          <SubmitButton form={form}>Kirim tautan</SubmitButton>
-        </FieldGroup>
+          <AuthSubmit busy={form.formState.isSubmitting && "Memproses"}>
+            Kirim tautan
+          </AuthSubmit>
+          <Button asChild variant="link" className="w-full">
+            <Link href="/masuk">Kembali ke halaman masuk</Link>
+          </Button>
+        </div>
       </form>
     </>
   );
@@ -87,6 +100,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         Setelah disimpan, semua perangkat yang sedang masuk akan dikeluarkan.
       </AuthHeading>
       <form
+        method="post"
         noValidate
         onSubmit={submitTo(
           form,
@@ -108,17 +122,20 @@ export function ResetPasswordForm({ token }: { token: string }) {
           },
         )}
       >
-        <FieldGroup>
-          <TextField
+        <div className="space-y-6">
+          <AuthField
             form={form}
             name="password"
             label="Password baru"
+            icon={LockKeyhole}
             type="password"
             autoComplete="new-password"
             description="Minimal 8 karakter"
           />
-          <SubmitButton form={form}>Simpan password</SubmitButton>
-        </FieldGroup>
+          <AuthSubmit busy={form.formState.isSubmitting && "Memproses"}>
+            Simpan password
+          </AuthSubmit>
+        </div>
       </form>
     </>
   );

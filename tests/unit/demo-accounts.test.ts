@@ -5,7 +5,11 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("akun demo tidak pernah tampil di produksi", () => {
   vi.stubEnv("DEMO_LOGIN", "1");
-  expect(demoAccounts().length).toBeGreaterThan(0);
+  expect(demoAccounts().map((a) => a.label)).toEqual([
+    "Pemilik",
+    "Kasir",
+    "Admin",
+  ]);
   vi.stubEnv("NODE_ENV", "production");
   expect(demoAccounts()).toEqual([]);
 });

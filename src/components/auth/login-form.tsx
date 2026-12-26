@@ -1,25 +1,32 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
+import { LockKeyhole, Mail, ShieldCheck, Store, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useRef, useState } from "react";
+import { type UseFormReturn, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { SubmitButton, submitTo, TextField } from "@/components/app/form";
-import { FieldGroup } from "@/components/ui/field";
+import { submitTo } from "@/components/app/form";
 import { authClient } from "@/lib/auth-client";
 import type { ActionResult } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import type { DemoAccount } from "@/server/demo-accounts";
-import { AuthHeading } from "./auth-heading";
+import { AuthField } from "./auth-field";
+import { Item, PanelHeading } from "./auth-motion";
+import { AuthSubmit } from "./auth-submit";
 
-const schema = z.object({
+export const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Isi email atau nomor WhatsApp"),
   password: z.string().min(1, "Password wajib diisi"),
   rememberMe: z.boolean(),
 });
-type Input = z.input<typeof schema>;
+type Input = z.input<typeof loginSchema>;
+
+const ROLE_ICON = {
+  owner: Store,
+  cashier: UserRound,
+  super_admin: ShieldCheck,
+};
 
 async function signIn(values: Input): Promise<ActionResult> {
   const { error } = await authClient.signIn.email({
@@ -42,112 +49,121 @@ async function signIn(values: Input): Promise<ActionResult> {
 }
 
 export function LoginForm({
-  notice,
+  form,
   demoAccounts,
 }: {
-  notice?: string;
+  form: UseFormReturn<Input>;
   demoAccounts: DemoAccount[];
 }) {
   const router = useRouter();
-  const form = useForm<Input>({
-    resolver: zodResolver(schema),
-    defaultValues: { identifier: "", password: "", rememberMe: true },
-  });
+  const [done, setDone] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const identifier = useWatch({ control: form.control, name: "identifier" });
   return (
     <>
-      <AuthHeading title="Masuk ke LaundryKu" />
-      {notice && (
-        <p role="status" className="bg-secondary mb-6 rounded-lg p-3 text-sm">
-          {notice}
-        </p>
-      )}
+      <PanelHeading mode="login" title="Selamat datang kembali.">
+        Masuk untuk melanjutkan pengelolaan bisnis laundry Anda.
+      </PanelHeading>
+      {/* method: kalau skrip belum siap, password tidak boleh masuk ke alamat halaman. */}
       <form
         ref={formRef}
+        method="post"
         noValidate
         onSubmit={submitTo(form, signIn, () => {
+          setDone(true);
           router.replace("/app");
           router.refresh(); // buang cache router milik sesi sebelumnya
         })}
       >
-        <FieldGroup>
-          <TextField
+        <Item className="mb-5">
+          <AuthField
             form={form}
             name="identifier"
             label="Email atau nomor WhatsApp"
+            icon={Mail}
             autoComplete="username"
             autoCapitalize="none"
+            spellCheck={false}
           />
-          <TextField
+        </Item>
+        <Item>
+          <AuthField
             form={form}
             name="password"
             label="Password"
+            icon={LockKeyhole}
             type="password"
             autoComplete="current-password"
           />
-          <div className="flex items-center justify-between gap-4 text-sm">
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                className="accent-primary size-4"
-                {...form.register("rememberMe")}
-              />
-              Ingat saya
-            </label>
-            <Link
-              href="/lupa-password"
-              className="text-primary flex min-h-11 items-center font-medium"
-            >
-              Lupa password?
-            </Link>
-          </div>
-          <SubmitButton form={form}>Masuk</SubmitButton>
-        </FieldGroup>
+        </Item>
+        <Item className="my-2 flex items-center justify-between gap-4">
+          <label className="flex min-h-11 items-center gap-2.5">
+            <input
+              type="checkbox"
+              className="accent-primary size-5"
+              {...form.register("rememberMe")}
+            />
+            Ingat saya
+          </label>
+          <Link
+            href="/lupa-password"
+            className="text-primary focus-visible:ring-ring/50 flex min-h-11 items-center rounded-md font-semibold outline-none hover:underline focus-visible:ring-[3px]"
+          >
+            Lupa password?
+          </Link>
+        </Item>
+        <Item>
+          <AuthSubmit
+            busy={
+              done
+                ? "Berhasil, membuka aplikasi"
+                : form.formState.isSubmitting && "Memeriksa akun"
+            }
+          >
+            Masuk
+          </AuthSubmit>
+        </Item>
       </form>
-      <p className="text-muted-foreground mt-6 text-center text-sm">
-        Belum punya akun?{" "}
-        <Link href="/daftar" className="text-primary font-medium underline">
-          Daftar gratis
-        </Link>
-      </p>
       {demoAccounts.length > 0 && (
-        <section aria-labelledby="demo" className="mt-6 border-t pt-6">
-          <h2 id="demo" className="font-semibold">
-            Akun demo
-          </h2>
-          <p className="text-muted-foreground mb-3 text-sm">
-            Klik salah satu, lalu tekan Masuk.
-          </p>
-          <ul className="space-y-2">
-            {demoAccounts.map(({ email, password, label, note }) => (
-              <li key={email}>
-                <button
-                  type="button"
-                  aria-pressed={identifier === email}
-                  onClick={() => {
-                    form.clearErrors();
-                    form.setValue("identifier", email);
-                    form.setValue("password", password);
-                    // Menggulir ke tombol Masuk, dan Enter langsung masuk.
-                    formRef.current
-                      ?.querySelector<HTMLElement>("[type=submit]")
-                      ?.focus();
-                  }}
-                  className={cn(
-                    "focus-visible:ring-ring/50 min-h-11 w-full rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px]",
-                    identifier === email
-                      ? "border-primary bg-tone-blue-soft"
-                      : "hover:bg-secondary",
-                  )}
-                >
-                  <span className="block font-medium">{label}</span>
-                  <span className="text-muted-foreground block">{note}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Item>
+          <section aria-labelledby="demo" className="mt-6">
+            <h2 id="demo" className="mb-2 text-sm font-semibold">
+              Akun demo: pilih satu, lalu tekan Masuk
+            </h2>
+            <ul className="grid grid-cols-3 gap-2">
+              {demoAccounts.map(({ role, email, password, label, note }) => {
+                const Icon = ROLE_ICON[role];
+                return (
+                  <li key={email}>
+                    <button
+                      type="button"
+                      aria-pressed={identifier === email}
+                      title={note}
+                      onClick={() => {
+                        form.clearErrors();
+                        form.setValue("identifier", email);
+                        form.setValue("password", password);
+                        // Menggulir ke tombol Masuk, dan Enter langsung masuk.
+                        formRef.current
+                          ?.querySelector<HTMLElement>("[type=submit]")
+                          ?.focus();
+                      }}
+                      className={cn(
+                        "focus-visible:ring-ring/50 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]",
+                        identifier === email
+                          ? "border-primary bg-tone-blue-soft"
+                          : "bg-tone-blue-soft/60 hover:bg-tone-blue-soft border-transparent",
+                      )}
+                    >
+                      <Icon className="text-primary size-5" aria-hidden />
+                      {label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </Item>
       )}
     </>
   );

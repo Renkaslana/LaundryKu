@@ -1,29 +1,30 @@
-/** Akun dari prisma/demo.ts. Semuanya memakai DEMO_PASSWORD. */
+/** Password semua akun dari prisma/demo.ts. */
 export const DEMO_PASSWORD = "coba-laundryku-1";
 
+/**
+ * Yang tampil di halaman masuk. Pemilik dan kasir ada di laundry Bersih Jaya. Untuk menguji keadaan
+ * lain, ketik sendiri: tini@laundryku.test (masa coba) atau habis@laundryku.test (langganan habis).
+ */
 const ACCOUNTS = [
   {
+    role: "owner",
     label: "Pemilik",
-    note: "Bersih Jaya, paket Pro",
+    note: "Semua menu dan laporan",
     email: "pemilik@laundryku.test",
   },
-  { label: "Kasir", note: "Bersih Jaya", email: "kasir@laundryku.test" },
   {
-    label: "Pemilik, masa coba",
-    note: "Tinggal beberapa hari",
-    email: "tini@laundryku.test",
+    role: "cashier",
+    label: "Kasir",
+    note: "Order dan pembayaran",
+    email: "kasir@laundryku.test",
   },
   {
-    label: "Pemilik, langganan habis",
-    note: "Hanya bisa melihat",
-    email: "habis@laundryku.test",
-  },
-  {
-    label: "Admin LaundryKu",
-    note: "Panel admin",
+    role: "super_admin",
+    label: "Admin",
+    note: "Kelola semua laundry",
     email: "admin@laundryku.test",
   },
-];
+] as const;
 
 export type DemoAccount = (typeof ACCOUNTS)[number] & { password: string };
 
