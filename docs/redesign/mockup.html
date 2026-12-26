@@ -1,0 +1,3676 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" /><title>Rancangan layar LaundryKu</title
+  ><link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  /><style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    body {
+      font:
+        400 15px/1.45 "Plus Jakarta Sans",
+        system-ui,
+        sans-serif;
+      color: #0f172a;
+      background: #cfd8e6;
+      padding: 32px;
+      font-variant-numeric: tabular-nums;
+    }
+    h2.t {
+      margin: 36px 0 12px;
+      font-size: 20px;
+    }
+    .d {
+      width: 1440px;
+      height: 900px;
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      background: #f4f7fb;
+      overflow: hidden;
+      position: relative;
+    }
+    .p {
+      width: 390px;
+      height: 844px;
+      background: #f4f7fb;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .ps {
+      display: flex;
+      gap: 28px;
+    }
+    aside {
+      background: #14264f;
+      color: #c3d0ea;
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .logo {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 18px;
+      padding: 4px 10px 18px;
+    }
+    .nv {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .nv.on {
+      background: #2563eb;
+      color: #fff;
+    }
+    .nv b {
+      margin-left: auto;
+      font-size: 12px;
+    }
+    .gp {
+      font-size: 12px;
+      padding: 16px 12px 6px;
+      color: #9fb2d8;
+    }
+    .me {
+      margin-top: auto;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      font-size: 14px;
+      color: #fff;
+    }
+    .av {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #dfeafe;
+      color: #1e40af;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex: none;
+    }
+    .m {
+      padding: 26px 32px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .hd {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .hd h1 {
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .hd div:first-child {
+      margin-right: auto;
+    }
+    .mu {
+      color: #526077;
+      font-size: 14px;
+    }
+    .bt {
+      height: 42px;
+      border-radius: 9px;
+      padding: 0 16px;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+      background: #fff;
+      border: 1px solid #b6c2d3;
+      white-space: nowrap;
+    }
+    .bt.pr {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .bt.lg {
+      height: 50px;
+      font-size: 15px;
+      width: 100%;
+    }
+    .bt.gh {
+      border: 0;
+      background: none;
+      color: #1d4ed8;
+      padding: 0 8px;
+    }
+    .c {
+      background: #fff;
+      border: 1px solid #dce4ef;
+      border-radius: 12px;
+    }
+    .st {
+      display: grid;
+    }
+    .st > div {
+      padding: 16px 20px;
+      border-left: 1px solid #dce4ef;
+    }
+    .st > div:first-child {
+      border: 0;
+    }
+    .st b {
+      display: block;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+    }
+    .st .big b {
+      font-size: 32px;
+      line-height: 1.2;
+    }
+    .h {
+      font-size: 16px;
+      font-weight: 700;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+    }
+    .h .gh {
+      margin-left: auto;
+      height: 28px;
+    }
+    .b {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .received {
+      background: #eef2f7;
+      color: #475569;
+    }
+    .washing {
+      background: #e3edff;
+      color: #1d4ed8;
+    }
+    .ironing {
+      background: #f3e8ff;
+      color: #7e22ce;
+    }
+    .done {
+      background: #dcf5e5;
+      color: #166534;
+    }
+    .pay {
+      font-weight: 600;
+      font-size: 14px;
+      color: #92400e;
+      white-space: nowrap;
+    }
+    .pay.ok {
+      color: #526077;
+      font-weight: 500;
+    }
+    .late {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      font-weight: 600;
+      color: #526077;
+      font-size: 13px;
+      text-align: left;
+      background: #f4f7fb;
+      height: 38px;
+    }
+    td {
+      height: 56px;
+      border-top: 1px solid #e6ecf4;
+    }
+    th,
+    td {
+      padding: 0 12px;
+      white-space: nowrap;
+    }
+    .n {
+      text-align: right;
+    }
+    .cb {
+      width: 18px;
+      height: 18px;
+      border: 1.5px solid #7f8ea3;
+      border-radius: 4px;
+      display: block;
+    }
+    tr.sel td {
+      background: #eaf1ff;
+    }
+    .in {
+      height: 44px;
+      border: 1px solid #7f8ea3;
+      border-radius: 9px;
+      background: #fff;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 0 12px;
+      color: #526077;
+      font-size: 15px;
+    }
+    .in.f {
+      color: #0f172a;
+      border: 2px solid #2563eb;
+    }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid #dce4ef;
+      margin: 14px 0 0;
+      overflow: hidden;
+      min-height: 42px;
+    }
+    .tabs span {
+      padding: 9px 12px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #526077;
+      white-space: nowrap;
+    }
+    .tabs .on {
+      color: #1d4ed8;
+      box-shadow: inset 0 -2px #2563eb;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 20px;
+      border-top: 1px solid #e6ecf4;
+    }
+    .row > :nth-child(2) {
+      flex: 1;
+      min-width: 0;
+    }
+    .dr {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 440px;
+      background: #fff;
+      box-shadow: -16px 0 40px rgb(15 23 42/0.16);
+      display: flex;
+      flex-direction: column;
+    }
+    .pad {
+      padding: 18px 22px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+    }
+    .ft {
+      margin-top: auto;
+      border-top: 1px solid #dce4ef;
+      padding: 14px 22px;
+      display: grid;
+      gap: 8px;
+      background: #fff;
+    }
+    .steps {
+      display: flex;
+      gap: 4px;
+      margin: 10px 0 4px;
+    }
+    .steps i {
+      flex: 1;
+      height: 5px;
+      border-radius: 3px;
+      background: #dce4ef;
+    }
+    .steps i.on {
+      background: #2563eb;
+    }
+    .pt {
+      height: 60px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border-bottom: 1px solid #dce4ef;
+      flex: none;
+    }
+    .pt b {
+      font-size: 18px;
+      margin-right: auto;
+    }
+    .pb {
+      margin-top: auto;
+      height: 68px;
+      background: #fff;
+      border-top: 1px solid #dce4ef;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      font-size: 12px;
+      font-weight: 600;
+      color: #526077;
+      flex: none;
+      z-index: 1;
+    }
+    .pb span {
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 3px;
+    }
+    .pb .on {
+      color: #1d4ed8;
+    }
+    .pb .add {
+      background: #2563eb;
+      color: #fff;
+      border-radius: 12px;
+      margin: 8px 10px;
+    }
+    .bd {
+      padding: 14px 16px;
+      overflow: hidden;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .stp {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .stp em {
+      width: 40px;
+      height: 40px;
+      border: 1px solid #b6c2d3;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-style: normal;
+    }
+    .stp b {
+      min-width: 64px;
+      text-align: center;
+      height: 40px;
+      border: 1px solid #7f8ea3;
+      border-radius: 8px;
+      line-height: 38px;
+    }
+    .ov {
+      position: absolute;
+      inset: 0;
+      background: rgb(15 23 42/0.45);
+      display: flex;
+      align-items: flex-end;
+      z-index: 2;
+    }
+    .sh {
+      background: #fff;
+      border-radius: 16px 16px 0 0;
+      width: 100%;
+      padding: 18px 16px 20px;
+      display: grid;
+      gap: 12px;
+    }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .seg span {
+      height: 46px;
+      border: 1px solid #b6c2d3;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .seg .on {
+      border: 2px solid #2563eb;
+      background: #eaf1ff;
+      color: #1d4ed8;
+    }
+  </style>
+  <body>
+    <h1>Rancangan layar LaundryKu</h1>
+    <p>
+      Gambar statis untuk persetujuan. Isinya meniru data contoh di komputer
+      lokal, bukan bagian dari aplikasi.
+    </p>
+    <h2 class="t">Beranda pemilik (laptop)</h2>
+    <div id="beranda-pemilik" style="width: 1440px">
+      <div class="d">
+        <aside>
+          <div class="logo">
+            <svg
+              viewBox="0 0 48 40"
+              width="28"
+              fill="none"
+              stroke="#fff"
+              stroke-width="3.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18.4 9.6a5.7 5.7 0 1 1 8.7 4.8c-2 1.2-3.1 2-3.1 4" />
+              <path
+                d="M24 18.4 43.4 28.8c3.2 1.8 2 6.7-1.7 6.7H6.3c-3.7 0-4.9-4.9-1.7-6.7Z"
+              /></svg
+            >LaundryKu
+          </div>
+          <div class="nv on">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-house lucide-home"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              ></path></svg
+            >Beranda
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-receipt-text"
+              aria-hidden="true"
+            >
+              <path d="M13 16H8"></path>
+              <path d="M14 8H8"></path>
+              <path d="M16 12H8"></path>
+              <path
+                d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+              ></path></svg
+            >Order
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-users"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Pelanggan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-hand-coins"
+              aria-hidden="true"
+            >
+              <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"></path>
+              <path
+                d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+              ></path>
+              <path d="m2 16 6 6"></path>
+              <circle cx="16" cy="9" r="2.9"></circle>
+              <circle cx="6" cy="5" r="3"></circle></svg
+            >Piutang
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-chart-column lucide-bar-chart-3"
+              aria-hidden="true"
+            >
+              <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+              <path d="M18 17V9"></path>
+              <path d="M13 17V5"></path>
+              <path d="M8 17v-3"></path></svg
+            >Laporan
+          </div>
+          <div class="gp">Kelola usaha</div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-tags"
+              aria-hidden="true"
+            >
+              <path
+                d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"
+              ></path>
+              <path
+                d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"
+              ></path>
+              <circle
+                cx="10.5"
+                cy="6.5"
+                r=".5"
+                fill="currentColor"
+              ></circle></svg
+            >Layanan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-user-cog"
+              aria-hidden="true"
+            >
+              <path d="M10 15H6a4 4 0 0 0-4 4v2"></path>
+              <path d="m14.305 16.53.923-.382"></path>
+              <path d="m15.228 13.852-.923-.383"></path>
+              <path d="m16.852 12.228-.383-.923"></path>
+              <path d="m16.852 17.772-.383.924"></path>
+              <path d="m19.148 12.228.383-.923"></path>
+              <path d="m19.53 18.696-.382-.924"></path>
+              <path d="m20.772 13.852.924-.383"></path>
+              <path d="m20.772 16.148.924.383"></path>
+              <circle cx="18" cy="15" r="3"></circle>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Karyawan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-credit-card"
+              aria-hidden="true"
+            >
+              <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+              <line x1="2" x2="22" y1="10" y2="10"></line>
+              <path d="M6 14h2"></path></svg
+            >Langganan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-settings"
+              aria-hidden="true"
+            >
+              <path
+                d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+              ></path>
+              <circle cx="12" cy="12" r="3"></circle></svg
+            >Pengaturan
+          </div>
+          <div class="me">
+            <span class="av">SW</span
+            ><span
+              >Sari Wulandari<br /><span style="color: #c3d0ea; font-size: 12px"
+                >Pemilik</span
+              ></span
+            >
+          </div>
+        </aside>
+        <div class="m">
+          <div class="hd">
+            <div>
+              <h1>Beranda</h1>
+              <span class="mu">Sabtu, 26 Desember 2026</span>
+            </div>
+            <span class="bt pr"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-plus"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path></svg
+              >Order baru</span
+            >
+          </div>
+          <div style="display: grid; gap: 16px">
+            <div class="c st" style="grid-template-columns: 1.4fr 1fr 1fr">
+              <div class="big">
+                <span class="mu">Uang masuk hari ini</span><b>Rp0</b>
+              </div>
+              <div><span class="mu">Minggu ini</span><b>Rp272.100</b></div>
+              <div><span class="mu">Bulan ini</span><b>Rp1.704.300</b></div>
+            </div>
+            <div class="c st" style="grid-template-columns: repeat(4, 1fr)">
+              <div><span class="mu">Diterima</span><b>2</b></div>
+              <div><span class="mu">Dicuci</span><b>1</b></div>
+              <div><span class="mu">Disetrika</span><b>2</b></div>
+              <div><span class="mu">Siap diambil</span><b>3</b></div>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1.6fr 1fr;
+                gap: 16px;
+                align-items: start;
+              "
+            >
+              <div class="c">
+                <div class="h">Perlu ditangani</div>
+                <div class="row">
+                  <span class="late"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-clock"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="M12 6v6l4 2"></path></svg></span
+                  ><span
+                    ><b>1 order lewat estimasi</b><br /><span class="mu"
+                      >Bambang Irawan, 4 kg Kilat 6 Jam, sejak 25 Des
+                      12.53</span
+                    ></span
+                  ><span class="bt">Buka</span>
+                </div>
+                <div class="row">
+                  <span style="color: #166534"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-package-check"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 22V12"></path>
+                      <path d="m16 17 2 2 4-4"></path>
+                      <path
+                        d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                      ></path>
+                      <path d="M3.29 7 12 12l8.71-5"></path>
+                      <path d="m7.5 4.27 8.997 5.148"></path></svg></span
+                  ><span
+                    ><b>3 cucian menunggu diambil</b><br /><span class="mu"
+                      >Nur Hidayah, Dewi Lestari, Siti Aminah</span
+                    ></span
+                  ><span class="bt">Lihat</span>
+                </div>
+                <div class="row">
+                  <span style="color: #92400e"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-hand-coins"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"
+                      ></path>
+                      <path
+                        d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+                      ></path>
+                      <path d="m2 16 6 6"></path>
+                      <circle cx="16" cy="9" r="2.9"></circle>
+                      <circle cx="6" cy="5" r="3"></circle></svg></span
+                  ><span
+                    ><b>6 order belum lunas, Rp217.100</b><br /><span class="mu"
+                      >Terbesar: Siti Aminah Rp51.600</span
+                    ></span
+                  ><span class="bt">Tagih</span>
+                </div>
+              </div>
+              <div class="c">
+                <div class="h">Layanan terlaris</div>
+                <div class="row">
+                  <span></span
+                  ><span>Kilat 6 Jam <span class="mu">48,4 kg</span></span
+                  ><b>Rp580.800</b>
+                </div>
+                <div class="row">
+                  <span></span
+                  ><span
+                    >Cuci Kering Setrika <span class="mu">75,7 kg</span></span
+                  ><b>Rp529.900</b>
+                </div>
+                <div class="row">
+                  <span></span
+                  ><span>Sepatu <span class="mu">12 pasang</span></span
+                  ><b>Rp360.000</b>
+                </div>
+              </div>
+            </div>
+            <div class="c">
+              <div class="h">Omzet 30 hari terakhir</div>
+              <div style="padding: 0 20px 14px">
+                <b style="font-size: 20px">Rp2.001.000</b>
+                <div
+                  style="
+                    display: flex;
+                    align-items: flex-end;
+                    gap: 4px;
+                    height: 112px;
+                    margin-top: 12px;
+                    border-bottom: 1px solid #b6c2d3;
+                  "
+                >
+                  <i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 18px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 63px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 33px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 72px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 0px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 60px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 99px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 82.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 15px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 46.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 40.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 49.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 15px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 43.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 33px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 51px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 31.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 63px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 30px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 13.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 105px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 81px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 10.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 42px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 25.5px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 0px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 42px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 0px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 108px;
+                    "
+                  ></i
+                  ><i
+                    style="
+                      flex: 1;
+                      background: #2563eb;
+                      border-radius: 3px 3px 0 0;
+                      height: 0px;
+                    "
+                  ></i>
+                </div>
+                <div class="kv mu"><span>27 Nov</span><span>26 Des</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="t">Daftar order dengan drawer detail (laptop)</h2>
+    <div id="order-daftar" style="width: 1440px">
+      <div class="d">
+        <aside>
+          <div class="logo">
+            <svg
+              viewBox="0 0 48 40"
+              width="28"
+              fill="none"
+              stroke="#fff"
+              stroke-width="3.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18.4 9.6a5.7 5.7 0 1 1 8.7 4.8c-2 1.2-3.1 2-3.1 4" />
+              <path
+                d="M24 18.4 43.4 28.8c3.2 1.8 2 6.7-1.7 6.7H6.3c-3.7 0-4.9-4.9-1.7-6.7Z"
+              /></svg
+            >LaundryKu
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-house lucide-home"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              ></path></svg
+            >Beranda
+          </div>
+          <div class="nv on">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-receipt-text"
+              aria-hidden="true"
+            >
+              <path d="M13 16H8"></path>
+              <path d="M14 8H8"></path>
+              <path d="M16 12H8"></path>
+              <path
+                d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+              ></path></svg
+            >Order
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-users"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Pelanggan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-hand-coins"
+              aria-hidden="true"
+            >
+              <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"></path>
+              <path
+                d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+              ></path>
+              <path d="m2 16 6 6"></path>
+              <circle cx="16" cy="9" r="2.9"></circle>
+              <circle cx="6" cy="5" r="3"></circle></svg
+            >Piutang
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-chart-column lucide-bar-chart-3"
+              aria-hidden="true"
+            >
+              <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+              <path d="M18 17V9"></path>
+              <path d="M13 17V5"></path>
+              <path d="M8 17v-3"></path></svg
+            >Laporan
+          </div>
+          <div class="gp">Kelola usaha</div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-tags"
+              aria-hidden="true"
+            >
+              <path
+                d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"
+              ></path>
+              <path
+                d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"
+              ></path>
+              <circle
+                cx="10.5"
+                cy="6.5"
+                r=".5"
+                fill="currentColor"
+              ></circle></svg
+            >Layanan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-user-cog"
+              aria-hidden="true"
+            >
+              <path d="M10 15H6a4 4 0 0 0-4 4v2"></path>
+              <path d="m14.305 16.53.923-.382"></path>
+              <path d="m15.228 13.852-.923-.383"></path>
+              <path d="m16.852 12.228-.383-.923"></path>
+              <path d="m16.852 17.772-.383.924"></path>
+              <path d="m19.148 12.228.383-.923"></path>
+              <path d="m19.53 18.696-.382-.924"></path>
+              <path d="m20.772 13.852.924-.383"></path>
+              <path d="m20.772 16.148.924.383"></path>
+              <circle cx="18" cy="15" r="3"></circle>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Karyawan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-credit-card"
+              aria-hidden="true"
+            >
+              <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+              <line x1="2" x2="22" y1="10" y2="10"></line>
+              <path d="M6 14h2"></path></svg
+            >Langganan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-settings"
+              aria-hidden="true"
+            >
+              <path
+                d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+              ></path>
+              <circle cx="12" cy="12" r="3"></circle></svg
+            >Pengaturan
+          </div>
+          <div class="me">
+            <span class="av">SW</span
+            ><span
+              >Sari Wulandari<br /><span style="color: #c3d0ea; font-size: 12px"
+                >Pemilik</span
+              ></span
+            >
+          </div>
+        </aside>
+        <div class="m">
+          <div class="hd">
+            <div><h1>Order</h1></div>
+            <span class="bt pr"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-plus"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path></svg
+              >Order baru</span
+            >
+          </div>
+          <div style="display: flex; gap: 10px">
+            <div class="in" style="width: 420px">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-search"
+                aria-hidden="true"
+              >
+                <path d="m21 21-4.34-4.34"></path>
+                <circle cx="11" cy="11" r="8"></circle></svg
+              >Cari nama, nomor HP, atau kode nota
+            </div>
+            <span class="bt" style="height: 44px"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-list-filter"
+                aria-hidden="true"
+              >
+                <path d="M2 5h20"></path>
+                <path d="M6 12h12"></path>
+                <path d="M9 19h6"></path></svg
+              >Filter</span
+            >
+          </div>
+          <div class="tabs">
+            <span class="on">Berjalan 8</span><span class="">Diterima 2</span
+            ><span class="">Dicuci 1</span><span class="">Disetrika 2</span
+            ><span class="">Selesai 3</span><span class="">Riwayat 83</span>
+          </div>
+          <div style="height: 14px"></div>
+          <div class="c" style="overflow: hidden">
+            <table>
+              <tr>
+                <th style="width: 42px"><i class="cb"></i></th>
+                <th>Pelanggan</th>
+                <th>Cucian</th>
+                <th>Estimasi</th>
+                <th>Status</th>
+                <th class="n">Total</th>
+                <th>Bayar</th>
+              </tr>
+              <tr class="sel">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Bambang Irawan</b><br /><span class="mu"
+                    >LD-2612-0049</span
+                  >
+                </td>
+                <td>4 kg Kilat 6 Jam</td>
+                <td class="late">Lewat 25 Des, 12.53</td>
+                <td>
+                  <span class="b ironing"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-shirt"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"
+                      ></path></svg
+                    >Disetrika</span
+                  >
+                </td>
+                <td class="n"><b>Rp48.000</b></td>
+                <td><span class="pay">Belum bayar</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Budi Santoso</b><br /><span class="mu">LD-2612-0048</span>
+                </td>
+                <td>5,5 kg Cuci Kering Setrika</td>
+                <td class="">Hari ini, 18.54</td>
+                <td>
+                  <span class="b received"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-inbox"
+                      aria-hidden="true"
+                    >
+                      <polyline
+                        points="22 12 16 12 14 15 10 15 8 12 2 12"
+                      ></polyline>
+                      <path
+                        d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                      ></path></svg
+                    >Diterima</span
+                  >
+                </td>
+                <td class="n"><b>Rp38.500</b></td>
+                <td><span class="pay">Belum bayar</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Maria Kristina</b><br /><span class="mu"
+                    >LD-2612-0050</span
+                  >
+                </td>
+                <td>6,8 kg Setrika Saja</td>
+                <td class="">Hari ini, 18.52</td>
+                <td>
+                  <span class="b ironing"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-shirt"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"
+                      ></path></svg
+                    >Disetrika</span
+                  >
+                </td>
+                <td class="n"><b>Rp30.600</b></td>
+                <td><span class="pay ok">Lunas</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Rina Marlina</b><br /><span class="mu">LD-2612-0052</span>
+                </td>
+                <td>3,5 kg Cuci Kering Setrika</td>
+                <td class="">28 Des, 08.41</td>
+                <td>
+                  <span class="b received"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-inbox"
+                      aria-hidden="true"
+                    >
+                      <polyline
+                        points="22 12 16 12 14 15 10 15 8 12 2 12"
+                      ></polyline>
+                      <path
+                        d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                      ></path></svg
+                    >Diterima</span
+                  >
+                </td>
+                <td class="n"><b>Rp24.500</b></td>
+                <td><span class="pay">Belum bayar</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Budi Santoso</b><br /><span class="mu">LD-2612-0051</span>
+                </td>
+                <td>1 pasang Sepatu</td>
+                <td class="">29 Des, 06.51</td>
+                <td>
+                  <span class="b washing"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-washing-machine"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h3"></path>
+                      <path d="M17 6h.01"></path>
+                      <rect width="18" height="20" x="3" y="2" rx="2"></rect>
+                      <circle cx="12" cy="13" r="5"></circle>
+                      <path
+                        d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"
+                      ></path></svg
+                    >Dicuci</span
+                  >
+                </td>
+                <td class="n"><b>Rp30.000</b></td>
+                <td><span class="pay">Belum bayar</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Siti Aminah</b><br /><span class="mu">LD-2612-0040</span>
+                </td>
+                <td>4,3 kg Kilat 6 Jam</td>
+                <td class="">Siap diambil</td>
+                <td>
+                  <span class="b done"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-circle-check lucide-check-circle-2"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="m16 9-5.5 5.5L8 12"></path></svg
+                    >Selesai</span
+                  >
+                </td>
+                <td class="n"><b>Rp51.600</b></td>
+                <td><span class="pay">Belum bayar</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Dewi Lestari</b><br /><span class="mu">LD-2612-0041</span>
+                </td>
+                <td>3,5 kg Cuci Kering Setrika</td>
+                <td class="">Siap diambil</td>
+                <td>
+                  <span class="b done"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-circle-check lucide-check-circle-2"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="m16 9-5.5 5.5L8 12"></path></svg
+                    >Selesai</span
+                  >
+                </td>
+                <td class="n"><b>Rp24.500</b></td>
+                <td><span class="pay">Belum bayar</span></td>
+              </tr>
+              <tr class="">
+                <td><i class="cb"></i></td>
+                <td>
+                  <b>Nur Hidayah</b><br /><span class="mu">LD-2612-0045</span>
+                </td>
+                <td>5,7 kg Cuci Kering Setrika</td>
+                <td class="">Siap diambil</td>
+                <td>
+                  <span class="b done"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-circle-check lucide-check-circle-2"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <path d="m16 9-5.5 5.5L8 12"></path></svg
+                    >Selesai</span
+                  >
+                </td>
+                <td class="n"><b>Rp39.900</b></td>
+                <td><span class="pay ok">Lunas</span></td>
+              </tr>
+            </table>
+          </div>
+        </div>
+        <div class="dr">
+          <div class="pad" style="border-bottom: 1px solid #dce4ef">
+            <div class="kv" style="padding: 0">
+              <b style="font-size: 18px">Bambang Irawan</b
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-x"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+            </div>
+            <span class="mu">LD-2612-0049, 0812-0000-0111</span>
+            <div style="display: flex; gap: 8px; margin-top: 12px">
+              <span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-message-circle"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"
+                  ></path></svg
+                >WhatsApp</span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-printer"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+                  ></path>
+                  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path>
+                  <rect x="6" y="14" width="12" height="8" rx="1"></rect></svg
+                >Nota</span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-pencil"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                  ></path>
+                  <path d="m15 5 4 4"></path></svg
+                >Ubah</span
+              >
+            </div>
+          </div>
+          <div class="pad">
+            <div class="kv">
+              <span class="b ironing"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-shirt"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"
+                  ></path></svg
+                >Disetrika</span
+              ><span class="late">Lewat 25 Des, 12.53</span>
+            </div>
+            <div class="steps">
+              <i class="on"></i><i class="on"></i><i class="on"></i><i></i
+              ><i></i>
+            </div>
+            <div class="kv mu">
+              <span>Diterima</span><span>Dicuci</span><span>Disetrika</span
+              ><span>Selesai</span><span>Diambil</span>
+            </div>
+          </div>
+          <div class="pad" style="border-top: 1px solid #dce4ef">
+            <div class="kv">
+              <span
+                >Kilat 6 Jam<br /><span class="mu">4 kg × Rp12.000</span></span
+              ><b>Rp48.000</b>
+            </div>
+            <div class="kv" style="font-size: 18px">
+              <b>Sisa tagihan</b><b style="color: #92400e">Rp48.000</b>
+            </div>
+            <span class="mu">Belum ada pembayaran</span>
+          </div>
+          <div class="pad" style="border-top: 1px solid #dce4ef">
+            <div class="kv">
+              <b>Riwayat dan pesan WhatsApp</b
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-chevron-down"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </div>
+            <div class="kv">
+              <b>Koreksi pemilik</b
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-chevron-down"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="ft">
+            <span class="bt pr lg">Tandai selesai</span
+            ><span class="mu" style="text-align: center"
+              >Pelanggan langsung dikabari lewat WhatsApp</span
+            ><span class="bt lg">Catat pembayaran Rp48.000</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="t">Order baru (laptop)</h2>
+    <div id="order-baru" style="width: 1440px">
+      <div class="d">
+        <aside>
+          <div class="logo">
+            <svg
+              viewBox="0 0 48 40"
+              width="28"
+              fill="none"
+              stroke="#fff"
+              stroke-width="3.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18.4 9.6a5.7 5.7 0 1 1 8.7 4.8c-2 1.2-3.1 2-3.1 4" />
+              <path
+                d="M24 18.4 43.4 28.8c3.2 1.8 2 6.7-1.7 6.7H6.3c-3.7 0-4.9-4.9-1.7-6.7Z"
+              /></svg
+            >LaundryKu
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-house lucide-home"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              ></path></svg
+            >Beranda
+          </div>
+          <div class="nv on">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-receipt-text"
+              aria-hidden="true"
+            >
+              <path d="M13 16H8"></path>
+              <path d="M14 8H8"></path>
+              <path d="M16 12H8"></path>
+              <path
+                d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+              ></path></svg
+            >Order
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-users"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Pelanggan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-hand-coins"
+              aria-hidden="true"
+            >
+              <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"></path>
+              <path
+                d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+              ></path>
+              <path d="m2 16 6 6"></path>
+              <circle cx="16" cy="9" r="2.9"></circle>
+              <circle cx="6" cy="5" r="3"></circle></svg
+            >Piutang
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-chart-column lucide-bar-chart-3"
+              aria-hidden="true"
+            >
+              <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+              <path d="M18 17V9"></path>
+              <path d="M13 17V5"></path>
+              <path d="M8 17v-3"></path></svg
+            >Laporan
+          </div>
+          <div class="gp">Kelola usaha</div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-tags"
+              aria-hidden="true"
+            >
+              <path
+                d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"
+              ></path>
+              <path
+                d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"
+              ></path>
+              <circle
+                cx="10.5"
+                cy="6.5"
+                r=".5"
+                fill="currentColor"
+              ></circle></svg
+            >Layanan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-user-cog"
+              aria-hidden="true"
+            >
+              <path d="M10 15H6a4 4 0 0 0-4 4v2"></path>
+              <path d="m14.305 16.53.923-.382"></path>
+              <path d="m15.228 13.852-.923-.383"></path>
+              <path d="m16.852 12.228-.383-.923"></path>
+              <path d="m16.852 17.772-.383.924"></path>
+              <path d="m19.148 12.228.383-.923"></path>
+              <path d="m19.53 18.696-.382-.924"></path>
+              <path d="m20.772 13.852.924-.383"></path>
+              <path d="m20.772 16.148.924.383"></path>
+              <circle cx="18" cy="15" r="3"></circle>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Karyawan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-credit-card"
+              aria-hidden="true"
+            >
+              <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+              <line x1="2" x2="22" y1="10" y2="10"></line>
+              <path d="M6 14h2"></path></svg
+            >Langganan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-settings"
+              aria-hidden="true"
+            >
+              <path
+                d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+              ></path>
+              <circle cx="12" cy="12" r="3"></circle></svg
+            >Pengaturan
+          </div>
+          <div class="me">
+            <span class="av">SW</span
+            ><span
+              >Sari Wulandari<br /><span style="color: #c3d0ea; font-size: 12px"
+                >Pemilik</span
+              ></span
+            >
+          </div>
+        </aside>
+        <div class="m">
+          <div class="hd">
+            <div><h1>Order baru</h1></div>
+          </div>
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 360px;
+              gap: 20px;
+              align-items: start;
+            "
+          >
+            <div>
+              <div class="c" style="margin-bottom: 16px">
+                <div class="row" style="border: 0">
+                  <span class="av">RM</span
+                  ><span
+                    ><b>Rina Marlina</b><br /><span class="mu"
+                      >0812-0000-0100</span
+                    ></span
+                  ><span class="bt">Ganti</span>
+                </div>
+              </div>
+              <div class="c" style="overflow: hidden">
+                <div class="h">Layanan</div>
+                <div class="row" style="background: #eaf1ff">
+                  <span></span
+                  ><span
+                    ><b>Cuci Kering Setrika</b><br /><span class="mu"
+                      >Rp7.000/kg</span
+                    ></span
+                  ><b style="margin-right: 12px">Rp24.500</b
+                  ><span class="stp"><em>−</em><b>3,5 kg</b><em>+</em></span>
+                </div>
+                <div class="row" style="">
+                  <span></span
+                  ><span
+                    ><b>Cuci Kering Lipat</b><br /><span class="mu"
+                      >Rp5.000/kg</span
+                    ></span
+                  ><span class="bt"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-plus"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14"></path>
+                      <path d="M12 5v14"></path></svg
+                    >Tambah</span
+                  >
+                </div>
+                <div class="row" style="">
+                  <span></span
+                  ><span
+                    ><b>Setrika Saja</b><br /><span class="mu"
+                      >Rp4.500/kg</span
+                    ></span
+                  ><span class="bt"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-plus"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14"></path>
+                      <path d="M12 5v14"></path></svg
+                    >Tambah</span
+                  >
+                </div>
+                <div class="row" style="">
+                  <span></span
+                  ><span
+                    ><b>Kilat 6 Jam</b><br /><span class="mu"
+                      >Rp12.000/kg</span
+                    ></span
+                  ><span class="bt"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-plus"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14"></path>
+                      <path d="M12 5v14"></path></svg
+                    >Tambah</span
+                  >
+                </div>
+                <div class="row" style="">
+                  <span></span
+                  ><span
+                    ><b>Bed Cover</b><br /><span class="mu"
+                      >Rp25.000/pcs</span
+                    ></span
+                  ><span class="bt"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-plus"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14"></path>
+                      <path d="M12 5v14"></path></svg
+                    >Tambah</span
+                  >
+                </div>
+                <div class="row" style="">
+                  <span></span
+                  ><span
+                    ><b>Sepatu</b><br /><span class="mu"
+                      >Rp30.000/pasang</span
+                    ></span
+                  ><span class="bt"
+                    ><svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="lucide lucide-plus"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14"></path>
+                      <path d="M12 5v14"></path></svg
+                    >Tambah</span
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="c">
+              <div class="h">Ringkasan</div>
+              <div style="padding: 0 20px 18px; display: grid; gap: 12px">
+                <div class="kv" style="padding: 0">
+                  <span
+                    >Cuci Kering Setrika<br /><span class="mu"
+                      >3,5 kg × Rp7.000</span
+                    ></span
+                  ><b>Rp24.500</b>
+                </div>
+                <span
+                  class="bt gh"
+                  style="justify-content: start; padding: 0; height: 30px"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-plus"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path></svg
+                  >Diskon</span
+                ><span
+                  class="bt gh"
+                  style="justify-content: start; padding: 0; height: 30px"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-plus"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path></svg
+                  >Catatan</span
+                >
+                <div
+                  class="kv"
+                  style="border-top: 1px solid #dce4ef; padding-top: 14px"
+                >
+                  <b style="font-size: 17px">Total</b
+                  ><b style="font-size: 26px">Rp24.500</b>
+                </div>
+                <span class="mu">Selesai Senin, 28 Des, 08.41</span
+                ><span class="bt pr lg">Simpan dan terima bayaran</span
+                ><span class="bt lg">Simpan, bayar nanti</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="t">Beranda kasir (laptop)</h2>
+    <div id="beranda-kasir" style="width: 1440px">
+      <div class="d">
+        <aside>
+          <div class="logo">
+            <svg
+              viewBox="0 0 48 40"
+              width="28"
+              fill="none"
+              stroke="#fff"
+              stroke-width="3.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18.4 9.6a5.7 5.7 0 1 1 8.7 4.8c-2 1.2-3.1 2-3.1 4" />
+              <path
+                d="M24 18.4 43.4 28.8c3.2 1.8 2 6.7-1.7 6.7H6.3c-3.7 0-4.9-4.9-1.7-6.7Z"
+              /></svg
+            >LaundryKu
+          </div>
+          <div class="nv on">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-house lucide-home"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              ></path></svg
+            >Beranda
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-receipt-text"
+              aria-hidden="true"
+            >
+              <path d="M13 16H8"></path>
+              <path d="M14 8H8"></path>
+              <path d="M16 12H8"></path>
+              <path
+                d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+              ></path></svg
+            >Order
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-users"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Pelanggan
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-hand-coins"
+              aria-hidden="true"
+            >
+              <path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"></path>
+              <path
+                d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+              ></path>
+              <path d="m2 16 6 6"></path>
+              <circle cx="16" cy="9" r="2.9"></circle>
+              <circle cx="6" cy="5" r="3"></circle></svg
+            >Piutang
+          </div>
+          <div class="nv">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-tags"
+              aria-hidden="true"
+            >
+              <path
+                d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"
+              ></path>
+              <path
+                d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"
+              ></path>
+              <circle
+                cx="10.5"
+                cy="6.5"
+                r=".5"
+                fill="currentColor"
+              ></circle></svg
+            >Layanan
+          </div>
+          <div class="me">
+            <span class="av">D</span
+            ><span
+              >Dimas<br /><span style="color: #c3d0ea; font-size: 12px"
+                >Kasir</span
+              ></span
+            >
+          </div>
+        </aside>
+        <div class="m">
+          <div class="hd">
+            <div>
+              <h1>Beranda</h1>
+              <span class="mu">Sabtu, 26 Desember 2026</span>
+            </div>
+            <span class="bt pr"
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-plus"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path></svg
+              >Order baru</span
+            >
+          </div>
+          <div style="display: grid; gap: 16px">
+            <div class="in" style="height: 52px; font-size: 16px">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-search"
+                aria-hidden="true"
+              >
+                <path d="m21 21-4.34-4.34"></path>
+                <circle cx="11" cy="11" r="8"></circle></svg
+              >Pelanggan datang? Cari nama, nomor HP, atau kode nota
+            </div>
+            <div class="c st" style="grid-template-columns: repeat(4, 1fr)">
+              <div><span class="mu">Diterima</span><b>2</b></div>
+              <div><span class="mu">Dicuci</span><b>1</b></div>
+              <div><span class="mu">Disetrika</span><b>2</b></div>
+              <div><span class="mu">Siap diambil</span><b>3</b></div>
+            </div>
+            <div class="c">
+              <div class="h">Perlu ditangani</div>
+              <div class="row">
+                <span class="late"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-clock"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 6v6l4 2"></path></svg></span
+                ><span
+                  ><b>1 order lewat estimasi</b><br /><span class="mu"
+                    >Bambang Irawan, 4 kg Kilat 6 Jam, sejak 25 Des 12.53</span
+                  ></span
+                ><span class="bt">Buka</span>
+              </div>
+              <div class="row">
+                <span style="color: #166534"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-package-check"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 22V12"></path>
+                    <path d="m16 17 2 2 4-4"></path>
+                    <path
+                      d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                    ></path>
+                    <path d="M3.29 7 12 12l8.71-5"></path>
+                    <path d="m7.5 4.27 8.997 5.148"></path></svg></span
+                ><span
+                  ><b>3 cucian menunggu diambil</b><br /><span class="mu"
+                    >Nur Hidayah, Dewi Lestari, Siti Aminah</span
+                  ></span
+                ><span class="bt">Lihat</span>
+              </div>
+              <div class="row">
+                <span style="color: #92400e"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-hand-coins"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"
+                    ></path>
+                    <path
+                      d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+                    ></path>
+                    <path d="m2 16 6 6"></path>
+                    <circle cx="16" cy="9" r="2.9"></circle>
+                    <circle cx="6" cy="5" r="3"></circle></svg></span
+                ><span
+                  ><b>6 order belum lunas, Rp217.100</b><br /><span class="mu"
+                    >Terbesar: Siti Aminah Rp51.600</span
+                  ></span
+                ><span class="bt">Tagih</span>
+              </div>
+            </div>
+            <div>
+              <b>Dikerjakan hari ini</b>
+              <div style="height: 10px"></div>
+              <div class="c" style="overflow: hidden">
+                <table>
+                  <tr>
+                    <th style="width: 42px"><i class="cb"></i></th>
+                    <th>Pelanggan</th>
+                    <th>Cucian</th>
+                    <th>Estimasi</th>
+                    <th>Status</th>
+                    <th class="n">Total</th>
+                    <th>Bayar</th>
+                  </tr>
+                  <tr class="">
+                    <td><i class="cb"></i></td>
+                    <td>
+                      <b>Budi Santoso</b><br /><span class="mu"
+                        >LD-2612-0048</span
+                      >
+                    </td>
+                    <td>5,5 kg Cuci Kering Setrika</td>
+                    <td class="">Hari ini, 18.54</td>
+                    <td>
+                      <span class="b received"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="lucide lucide-inbox"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            points="22 12 16 12 14 15 10 15 8 12 2 12"
+                          ></polyline>
+                          <path
+                            d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                          ></path></svg
+                        >Diterima</span
+                      >
+                    </td>
+                    <td class="n"><b>Rp38.500</b></td>
+                    <td><span class="pay">Belum bayar</span></td>
+                  </tr>
+                  <tr class="">
+                    <td><i class="cb"></i></td>
+                    <td>
+                      <b>Maria Kristina</b><br /><span class="mu"
+                        >LD-2612-0050</span
+                      >
+                    </td>
+                    <td>6,8 kg Setrika Saja</td>
+                    <td class="">Hari ini, 18.52</td>
+                    <td>
+                      <span class="b ironing"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="lucide lucide-shirt"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"
+                          ></path></svg
+                        >Disetrika</span
+                      >
+                    </td>
+                    <td class="n"><b>Rp30.600</b></td>
+                    <td><span class="pay ok">Lunas</span></td>
+                  </tr>
+                  <tr class="">
+                    <td><i class="cb"></i></td>
+                    <td>
+                      <b>Rina Marlina</b><br /><span class="mu"
+                        >LD-2612-0052</span
+                      >
+                    </td>
+                    <td>3,5 kg Cuci Kering Setrika</td>
+                    <td class="">28 Des, 08.41</td>
+                    <td>
+                      <span class="b received"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="lucide lucide-inbox"
+                          aria-hidden="true"
+                        >
+                          <polyline
+                            points="22 12 16 12 14 15 10 15 8 12 2 12"
+                          ></polyline>
+                          <path
+                            d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                          ></path></svg
+                        >Diterima</span
+                      >
+                    </td>
+                    <td class="n"><b>Rp24.500</b></td>
+                    <td><span class="pay">Belum bayar</span></td>
+                  </tr>
+                  <tr class="">
+                    <td><i class="cb"></i></td>
+                    <td>
+                      <b>Budi Santoso</b><br /><span class="mu"
+                        >LD-2612-0051</span
+                      >
+                    </td>
+                    <td>1 pasang Sepatu</td>
+                    <td class="">29 Des, 06.51</td>
+                    <td>
+                      <span class="b washing"
+                        ><svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          class="lucide lucide-washing-machine"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 6h3"></path>
+                          <path d="M17 6h.01"></path>
+                          <rect
+                            width="18"
+                            height="20"
+                            x="3"
+                            y="2"
+                            rx="2"
+                          ></rect>
+                          <circle cx="12" cy="13" r="5"></circle>
+                          <path
+                            d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"
+                          ></path></svg
+                        >Dicuci</span
+                      >
+                    </td>
+                    <td class="n"><b>Rp30.000</b></td>
+                    <td><span class="pay">Belum bayar</span></td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h2 class="t">Versi HP: beranda, daftar order, order baru, pembayaran</h2>
+    <div class="ps" id="hp">
+      <div class="p">
+        <div class="pt"><b>Beranda</b><span class="av">SW</span></div>
+        <div class="bd">
+          <div class="c" style="padding: 14px 16px">
+            <span class="mu">Uang masuk hari ini</span
+            ><b style="display: block; font-size: 30px; line-height: 1.2"
+              >Rp0</b
+            >
+            <div class="kv mu">
+              <span>Minggu ini <b style="color: #0f172a">Rp272.100</b></span
+              ><span>Bulan ini <b style="color: #0f172a">Rp1,7 jt</b></span>
+            </div>
+          </div>
+          <div
+            class="c st"
+            style="grid-template-columns: repeat(4, 1fr); text-align: center"
+          >
+            <div style="padding: 10px 2px">
+              <b style="margin: 0">2</b
+              ><span class="mu" style="font-size: 13px">Diterima</span>
+            </div>
+            <div style="padding: 10px 2px">
+              <b style="margin: 0">1</b
+              ><span class="mu" style="font-size: 13px">Dicuci</span>
+            </div>
+            <div style="padding: 10px 2px">
+              <b style="margin: 0">2</b
+              ><span class="mu" style="font-size: 13px">Disetrika</span>
+            </div>
+            <div style="padding: 10px 2px">
+              <b style="margin: 0">3</b
+              ><span class="mu" style="font-size: 13px">Selesai</span>
+            </div>
+          </div>
+          <div class="c">
+            <div class="h">Perlu ditangani</div>
+            <div class="row">
+              <span class="late"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-clock"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 6v6l4 2"></path></svg></span
+              ><span
+                ><b>1 order lewat estimasi</b><br /><span class="mu"
+                  >Bambang Irawan, 4 kg Kilat 6 Jam, sejak 25 Des 12.53</span
+                ></span
+              ><span class="bt">Buka</span>
+            </div>
+            <div class="row">
+              <span style="color: #166534"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-package-check"
+                  aria-hidden="true"
+                >
+                  <path d="M12 22V12"></path>
+                  <path d="m16 17 2 2 4-4"></path>
+                  <path
+                    d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                  ></path>
+                  <path d="M3.29 7 12 12l8.71-5"></path>
+                  <path d="m7.5 4.27 8.997 5.148"></path></svg></span
+              ><span
+                ><b>3 cucian menunggu diambil</b><br /><span class="mu"
+                  >Nur Hidayah, Dewi Lestari, Siti Aminah</span
+                ></span
+              ><span class="bt">Lihat</span>
+            </div>
+            <div class="row">
+              <span style="color: #92400e"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-hand-coins"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"
+                  ></path>
+                  <path
+                    d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"
+                  ></path>
+                  <path d="m2 16 6 6"></path>
+                  <circle cx="16" cy="9" r="2.9"></circle>
+                  <circle cx="6" cy="5" r="3"></circle></svg></span
+              ><span
+                ><b>6 order belum lunas, Rp217.100</b><br /><span class="mu"
+                  >Terbesar: Siti Aminah Rp51.600</span
+                ></span
+              ><span class="bt">Tagih</span>
+            </div>
+          </div>
+        </div>
+        <div class="pb">
+          <span class="on"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-house lucide-home"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              ></path></svg
+            >Beranda</span
+          ><span class=""
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-receipt-text"
+              aria-hidden="true"
+            >
+              <path d="M13 16H8"></path>
+              <path d="M14 8H8"></path>
+              <path d="M16 12H8"></path>
+              <path
+                d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+              ></path></svg
+            >Order</span
+          ><span class="add"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-plus"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14"></path>
+              <path d="M12 5v14"></path></svg
+            >Baru</span
+          ><span class=""
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-users"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Pelanggan</span
+          ><span class=""
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-menu"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16"></path>
+              <path d="M4 12h16"></path>
+              <path d="M4 19h16"></path></svg
+            >Lainnya</span
+          >
+        </div>
+      </div>
+      <div class="p">
+        <div class="pt">
+          <b>Order</b
+          ><span class="bt" style="padding: 0 12px"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-list-filter"
+              aria-hidden="true"
+            >
+              <path d="M2 5h20"></path>
+              <path d="M6 12h12"></path>
+              <path d="M9 19h6"></path></svg
+            >Filter</span
+          >
+        </div>
+        <div class="bd">
+          <div class="in">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-search"
+              aria-hidden="true"
+            >
+              <path d="m21 21-4.34-4.34"></path>
+              <circle cx="11" cy="11" r="8"></circle></svg
+            >Nama, nomor HP, atau nota
+          </div>
+          <div style="margin: -6px -16px 0; height: 46px; padding-left: 8px">
+            <div class="tabs">
+              <span class="on">Berjalan 8</span><span class="">Diterima 2</span
+              ><span class="">Dicuci 1</span><span class="">Disetrika 2</span>
+            </div>
+          </div>
+          <div class="c">
+            <div style="padding: 12px 14px">
+              <div class="kv" style="padding: 0">
+                <b>Bambang Irawan</b><b>Rp48.000</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>4 kg Kilat 6 Jam</span
+                ><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b ironing"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-shirt"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"
+                    ></path></svg
+                  >Disetrika</span
+                ><span class="late" style="font-size: 14px"
+                  >Lewat 25 Des, 12.53</span
+                >
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Budi Santoso</b><b>Rp38.500</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>5,5 kg Cuci Kering Setrika</span
+                ><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b received"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-inbox"
+                    aria-hidden="true"
+                  >
+                    <polyline
+                      points="22 12 16 12 14 15 10 15 8 12 2 12"
+                    ></polyline>
+                    <path
+                      d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                    ></path></svg
+                  >Diterima</span
+                ><span class="mu" style="font-size: 14px">Hari ini, 18.54</span>
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Maria Kristina</b><b>Rp30.600</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>6,8 kg Setrika Saja</span
+                ><span class="pay ok">Lunas</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b ironing"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-shirt"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"
+                    ></path></svg
+                  >Disetrika</span
+                ><span class="mu" style="font-size: 14px">Hari ini, 18.52</span>
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Rina Marlina</b><b>Rp24.500</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>3,5 kg Cuci Kering Setrika</span
+                ><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b received"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-inbox"
+                    aria-hidden="true"
+                  >
+                    <polyline
+                      points="22 12 16 12 14 15 10 15 8 12 2 12"
+                    ></polyline>
+                    <path
+                      d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                    ></path></svg
+                  >Diterima</span
+                ><span class="mu" style="font-size: 14px">28 Des, 08.41</span>
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Budi Santoso</b><b>Rp30.000</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>1 pasang Sepatu</span><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b washing"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-washing-machine"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h3"></path>
+                    <path d="M17 6h.01"></path>
+                    <rect width="18" height="20" x="3" y="2" rx="2"></rect>
+                    <circle cx="12" cy="13" r="5"></circle>
+                    <path
+                      d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"
+                    ></path></svg
+                  >Dicuci</span
+                ><span class="mu" style="font-size: 14px">29 Des, 06.51</span>
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Siti Aminah</b><b>Rp51.600</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>4,3 kg Kilat 6 Jam</span
+                ><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b done"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-circle-check lucide-check-circle-2"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="m16 9-5.5 5.5L8 12"></path></svg
+                  >Selesai</span
+                ><span class="mu" style="font-size: 14px">Siap diambil</span>
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Dewi Lestari</b><b>Rp24.500</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>3,5 kg Cuci Kering Setrika</span
+                ><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b done"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-circle-check lucide-check-circle-2"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="m16 9-5.5 5.5L8 12"></path></svg
+                  >Selesai</span
+                ><span class="mu" style="font-size: 14px">Siap diambil</span>
+              </div>
+            </div>
+            <div style="padding: 12px 14px; border-top: 1px solid #e6ecf4">
+              <div class="kv" style="padding: 0">
+                <b>Nur Hidayah</b><b>Rp39.900</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>5,7 kg Cuci Kering Setrika</span
+                ><span class="pay ok">Lunas</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b done"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-circle-check lucide-check-circle-2"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="m16 9-5.5 5.5L8 12"></path></svg
+                  >Selesai</span
+                ><span class="mu" style="font-size: 14px">Siap diambil</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pb">
+          <span class=""
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-house lucide-home"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+              <path
+                d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+              ></path></svg
+            >Beranda</span
+          ><span class="on"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-receipt-text"
+              aria-hidden="true"
+            >
+              <path d="M13 16H8"></path>
+              <path d="M14 8H8"></path>
+              <path d="M16 12H8"></path>
+              <path
+                d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+              ></path></svg
+            >Order</span
+          ><span class="add"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-plus"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14"></path>
+              <path d="M12 5v14"></path></svg
+            >Baru</span
+          ><span class=""
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-users"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 3.128a4 4 0 0 1 0 7.744"></path>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <circle cx="9" cy="7" r="4"></circle></svg
+            >Pelanggan</span
+          ><span class=""
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-menu"
+              aria-hidden="true"
+            >
+              <path d="M4 5h16"></path>
+              <path d="M4 12h16"></path>
+              <path d="M4 19h16"></path></svg
+            >Lainnya</span
+          >
+        </div>
+      </div>
+      <div class="p">
+        <div class="pt">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-arrow-left"
+            aria-hidden="true"
+          >
+            <path d="m12 19-7-7 7-7"></path>
+            <path d="M19 12H5"></path></svg
+          ><b>Order baru</b>
+        </div>
+        <div class="bd">
+          <div class="c" style="">
+            <div class="row" style="border: 0">
+              <span class="av">RM</span
+              ><span
+                ><b>Rina Marlina</b><br /><span class="mu"
+                  >0812-0000-0100</span
+                ></span
+              ><span class="bt">Ganti</span>
+            </div>
+          </div>
+          <div class="c" style="overflow: hidden">
+            <div class="row" style="padding: 10px 14px; background: #eaf1ff">
+              <span></span
+              ><span
+                ><b>Cuci Kering Setrika</b><br /><span class="mu"
+                  >Rp7.000/kg</span
+                ></span
+              ><span class="stp"><em>−</em><b>3,5 kg</b><em>+</em></span>
+            </div>
+            <div class="row" style="padding: 10px 14px">
+              <span></span
+              ><span
+                ><b>Cuci Kering Lipat</b><br /><span class="mu"
+                  >Rp5.000/kg</span
+                ></span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-plus"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path></svg
+                >Tambah</span
+              >
+            </div>
+            <div class="row" style="padding: 10px 14px">
+              <span></span
+              ><span
+                ><b>Setrika Saja</b><br /><span class="mu"
+                  >Rp4.500/kg</span
+                ></span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-plus"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path></svg
+                >Tambah</span
+              >
+            </div>
+            <div class="row" style="padding: 10px 14px">
+              <span></span
+              ><span
+                ><b>Kilat 6 Jam</b><br /><span class="mu"
+                  >Rp12.000/kg</span
+                ></span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-plus"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path></svg
+                >Tambah</span
+              >
+            </div>
+            <div class="row" style="padding: 10px 14px">
+              <span></span
+              ><span
+                ><b>Bed Cover</b><br /><span class="mu"
+                  >Rp25.000/pcs</span
+                ></span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-plus"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path></svg
+                >Tambah</span
+              >
+            </div>
+            <div class="row" style="padding: 10px 14px">
+              <span></span
+              ><span
+                ><b>Sepatu</b><br /><span class="mu"
+                  >Rp30.000/pasang</span
+                ></span
+              ><span class="bt"
+                ><svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  class="lucide lucide-plus"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14"></path>
+                  <path d="M12 5v14"></path></svg
+                >Tambah</span
+              >
+            </div>
+          </div>
+          <span class="bt gh" style="justify-content: start"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="lucide lucide-plus"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14"></path>
+              <path d="M12 5v14"></path></svg
+            >Diskon atau catatan</span
+          >
+        </div>
+        <div class="ft" style="padding: 12px 16px">
+          <div class="kv" style="padding: 0; align-items: center">
+            <span class="mu">Selesai Senin, 28 Des</span
+            ><b style="font-size: 22px">Rp24.500</b>
+          </div>
+          <span class="bt pr lg">Simpan dan terima bayaran</span
+          ><span class="bt gh">Simpan, bayar nanti</span>
+        </div>
+      </div>
+      <div class="p">
+        <div class="pt">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="lucide lucide-arrow-left"
+            aria-hidden="true"
+          >
+            <path d="m12 19-7-7 7-7"></path>
+            <path d="M19 12H5"></path></svg
+          ><b>Rina Marlina</b>
+        </div>
+        <div class="bd">
+          <div class="c">
+            <div style="padding: 12px 14px">
+              <div class="kv" style="padding: 0">
+                <b>Rina Marlina</b><b>Rp24.500</b>
+              </div>
+              <div class="kv mu" style="padding: 2px 0 6px">
+                <span>3,5 kg Cuci Kering Setrika</span
+                ><span class="pay">Belum bayar</span>
+              </div>
+              <div class="kv" style="padding: 0; align-items: center">
+                <span class="b received"
+                  ><svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    class="lucide lucide-inbox"
+                    aria-hidden="true"
+                  >
+                    <polyline
+                      points="22 12 16 12 14 15 10 15 8 12 2 12"
+                    ></polyline>
+                    <path
+                      d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"
+                    ></path></svg
+                  >Diterima</span
+                ><span class="mu" style="font-size: 14px">28 Des, 08.41</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ov">
+          <div class="sh">
+            <div class="kv" style="padding: 0">
+              <b style="font-size: 18px">Terima pembayaran</b
+              ><svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="lucide lucide-x"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18"></path>
+                <path d="m6 6 12 12"></path>
+              </svg>
+            </div>
+            <div>
+              <span class="mu">Tagihan</span
+              ><b style="display: block; font-size: 28px">Rp24.500</b>
+            </div>
+            <div class="seg">
+              <span class="on">Tunai</span><span>QRIS</span
+              ><span>Transfer</span>
+            </div>
+            <b style="font-size: 14px">Uang diterima</b>
+            <div class="in f">50.000</div>
+            <div class="seg">
+              <span>Uang pas</span><span>Rp30.000</span
+              ><span class="on">Rp50.000</span>
+            </div>
+            <div
+              class="kv"
+              style="
+                background: #dcf5e5;
+                color: #166534;
+                padding: 12px 14px;
+                border-radius: 9px;
+                font-size: 18px;
+              "
+            >
+              <b>Kembalian</b><b>Rp25.500</b>
+            </div>
+            <span class="bt gh" style="height: 30px">Bayar sebagian (DP)</span
+            ><span class="bt pr lg">Simpan pembayaran</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

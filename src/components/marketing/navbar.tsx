@@ -76,7 +76,7 @@ export function Navbar({
             <Link
               href="/daftar"
               prefetch={false}
-              className="bg-primary flex h-11 items-center rounded-full px-5 font-semibold text-white transition-colors duration-200 hover:bg-[var(--band)]"
+              className="bg-primary hover:bg-primary-strong flex h-11 items-center rounded-full px-5 font-semibold text-white transition-colors duration-200"
             >
               Mulai<span className="hidden sm:inline">&nbsp;Sekarang</span>
             </Link>

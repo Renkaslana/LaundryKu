@@ -1,5 +1,10 @@
 import type { MessageEvent, NotificationEvent } from "@/generated/prisma/enums";
-import type { Order, OrderItem } from "@/generated/prisma/client";
+import type {
+  Customer,
+  Laundry,
+  Order,
+  OrderItem,
+} from "@/generated/prisma/client";
 import {
   formatDate,
   formatDateTime,
@@ -22,6 +27,41 @@ function summarizeItems(items: OrderItem[]) {
     );
   const rest = items.length - names.length;
   return [...names, ...(rest > 0 ? [`${rest} layanan lain`] : [])].join(", ");
+}
+
+/** Isi pesan dari template laundry, untuk pesan otomatis maupun yang dikirim sendiri. */
+export function messageBody(
+  event: MessageEvent,
+  template: { body: string } | null | undefined,
+  laundry: Pick<Laundry, "name" | "address">,
+  order: Order & { customer: Pick<Customer, "name">; items: OrderItem[] },
+) {
+  const remaining = order.total.minus(order.paidAmount);
+  return renderTemplate(template?.body ?? MESSAGE_EVENTS[event].body, {
+    nama: order.customer.name,
+    laundry: laundry.name,
+    kode: order.code,
+    total: formatRupiah(order.total.toFixed(0)),
+    sisa_tagihan: remaining.isZero()
+      ? "Lunas"
+      : formatRupiah(remaining.toFixed(0)),
+    estimasi: formatDateTime(order.estimatedDoneAt),
+    link: statusUrl(order.publicToken),
+    alamat: laundry.address ?? "",
+    ringkasan_item: summarizeItems(order.items),
+    tanggal: formatDate(order.createdAt),
+  });
+}
+
+/** Pesan yang cocok dengan keadaan order sekarang; null jika tidak ada. */
+export function messageEventFor({
+  status,
+  paymentStatus,
+}: Pick<Order, "status" | "paymentStatus">): MessageEvent | null {
+  if (status === "cancelled") return null;
+  if (status === "done") return "order_done";
+  if (status !== "picked_up") return "order_received";
+  return paymentStatus === "paid" ? "payment_received" : null;
 }
 
 /** Alasan pesan tidak lagi cocok dengan keadaan order, atau null jika masih boleh dikirim. */
@@ -72,28 +112,12 @@ export async function createMessages(
 
   const created = await tx.notification.createManyAndReturn({
     select: { id: true },
-    data: orders.map((order) => {
-      const remaining = order.total.minus(order.paidAmount);
-      return {
-        orderId: order.id,
-        customerPhone: order.customer.phone,
-        event,
-        body: renderTemplate(template?.body ?? MESSAGE_EVENTS[event].body, {
-          nama: order.customer.name,
-          laundry: laundry.name,
-          kode: order.code,
-          total: formatRupiah(order.total.toFixed(0)),
-          sisa_tagihan: remaining.isZero()
-            ? "Lunas"
-            : formatRupiah(remaining.toFixed(0)),
-          estimasi: formatDateTime(order.estimatedDoneAt),
-          link: statusUrl(order.publicToken),
-          alamat: laundry.address ?? "",
-          ringkasan_item: summarizeItems(order.items),
-          tanggal: formatDate(order.createdAt),
-        }),
-      };
-    }),
+    data: orders.map((order) => ({
+      orderId: order.id,
+      customerPhone: order.customer.phone,
+      event,
+      body: messageBody(event, template, laundry, order),
+    })),
   });
   return created.map(({ id }) => id);
 }

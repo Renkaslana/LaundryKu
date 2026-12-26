@@ -26,12 +26,32 @@ const ACCOUNTS = [
   },
 ] as const;
 
-export type DemoAccount = (typeof ACCOUNTS)[number] & { password: string };
+export type DemoAccount = {
+  role: (typeof ACCOUNTS)[number]["role"];
+  label: string;
+  note: string;
+  email: string;
+  password: string;
+};
 
 /** Untuk halaman masuk. Selalu kosong di produksi, walau DEMO_LOGIN ikut tersalin ke server. */
 export function demoAccounts(): DemoAccount[] {
   if (process.env.NODE_ENV === "production" || process.env.DEMO_LOGIN !== "1") {
     return [];
   }
-  return ACCOUNTS.map((a) => ({ ...a, password: DEMO_PASSWORD }));
+  // Akun pribadi pengembang: emailnya hanya di .env, jangan ditulis di sini (repo ini publik).
+  const own = process.env.DEMO_OWNER_EMAIL?.trim();
+  return [
+    ...ACCOUNTS,
+    ...(own
+      ? [
+          {
+            role: "owner" as const,
+            label: "Laundry saya",
+            note: "Akun sendiri; WhatsApp-nya bisa mengirim sungguhan",
+            email: own,
+          },
+        ]
+      : []),
+  ].map((a) => ({ ...a, password: DEMO_PASSWORD }));
 }

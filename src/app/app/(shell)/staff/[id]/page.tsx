@@ -1,15 +1,45 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { PageHeader } from "@/components/app/page-header";
 import { CashierActions } from "@/components/app/staff-forms";
+import { type Column, DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatStrip } from "@/components/ui/stat-strip";
 import { formatRupiah } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { idSchema } from "@/lib/schemas";
+import { isReadOnlyStatus } from "@/lib/subscription";
+import { currentSubscription } from "@/server/plan";
 import { cashierActivity, getCashier, visibleEmail } from "@/server/staff";
 import { requireTenantPage } from "@/server/tenant";
 
 export const metadata: Metadata = { title: "Karyawan" };
+
+type Activity = Awaited<ReturnType<typeof cashierActivity>>["history"][number];
+
+const COLUMNS: Column<Activity>[] = [
+  {
+    key: "aktivitas",
+    header: "Aktivitas",
+    card: "title",
+    cell: ({ text }) => <span className="break-words">{text}</span>,
+  },
+  {
+    key: "waktu",
+    header: "Waktu",
+    card: "detail",
+    className: "lg:whitespace-nowrap",
+    cell: ({ time }) => time,
+  },
+  {
+    key: "jumlah",
+    header: "Jumlah",
+    card: "side",
+    align: "right",
+    className: "whitespace-nowrap",
+    cell: ({ amount }) => <span className="font-semibold">{amount}</span>,
+  },
+];
 
 export default async function CashierPage({
   params,
@@ -18,7 +48,10 @@ export default async function CashierPage({
   const id = idSchema.safeParse((await params).id);
   const cashier = id.success ? await getCashier(db, id.data) : null;
   if (!cashier) notFound();
-  const activity = await cashierActivity(db, cashier.id);
+  const [activity, subscription] = await Promise.all([
+    cashierActivity(db, cashier.id),
+    currentSubscription(db),
+  ]);
   const phone = cashier.phone ? formatPhone(cashier.phone) : "";
   const email = visibleEmail(cashier.email);
 
@@ -26,68 +59,55 @@ export default async function CashierPage({
     <>
       <PageHeader
         title={cashier.name}
+        back={{ href: "/app/staff", label: "Karyawan" }}
         description={[
           cashier.isActive ? "Kasir aktif" : "Kasir nonaktif",
           phone,
           email,
         ]
           .filter(Boolean)
-          .join(" · ")}
+          .join(", ")}
+        action={
+          <CashierActions
+            canEdit={!isReadOnlyStatus(subscription?.status)}
+            cashier={{
+              id: String(cashier.id),
+              name: cashier.name,
+              phone,
+              email,
+              isActive: cashier.isActive,
+            }}
+          />
+        }
       />
-      <div className="space-y-6">
-        <CashierActions
-          cashier={{
-            id: String(cashier.id),
-            name: cashier.name,
-            phone,
-            email,
-            isActive: cashier.isActive,
-          }}
+      <div className="space-y-3 md:space-y-4">
+        <StatStrip
+          label="Aktivitas bulan ini"
+          items={[
+            { label: "Order bulan ini", value: activity.orderCount },
+            {
+              label: "Pembayaran bulan ini",
+              value: formatRupiah(activity.paymentAmount),
+              note: `${activity.paymentCount} kali dicatat`,
+            },
+          ]}
         />
-        <dl className="bg-card shadow-card grid gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground text-sm">
-              Order dibuat bulan ini
-            </dt>
-            <dd className="text-2xl font-bold">{activity.orderCount}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground text-sm">
-              Pembayaran dicatat bulan ini ({activity.paymentCount} kali)
-            </dt>
-            <dd className="text-2xl font-bold">
-              {formatRupiah(activity.paymentAmount)}
-            </dd>
-          </div>
-        </dl>
-        <section aria-labelledby="history">
-          <h2 id="history" className="mb-3 font-semibold">
+        <section aria-labelledby="aktivitas" className="space-y-3 pt-3">
+          <h2 id="aktivitas" className="font-bold">
             Aktivitas terbaru
           </h2>
-          {activity.history.length === 0 ? (
-            <EmptyState title="Belum ada aktivitas">
-              Order dan pembayaran yang dicatat kasir ini muncul di sini.
-            </EmptyState>
-          ) : (
-            <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
-              {activity.history.map((item) => (
-                <li key={item.key}>
-                  <Link
-                    href={`/app/orders/${item.orderId}`}
-                    className="hover:bg-secondary focus-visible:ring-ring/50 flex items-start justify-between gap-3 p-4 tabular-nums outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-                  >
-                    <span className="min-w-0">
-                      <span className="block break-words">{item.text}</span>
-                      <span className="text-muted-foreground text-sm">
-                        {item.time}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-medium">{item.amount}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <DataList
+            label="Aktivitas terbaru"
+            columns={COLUMNS}
+            rows={activity.history}
+            rowKey={(item) => item.key}
+            hrefFor={(item) => `/app/orders/${item.orderId}`}
+            empty={
+              <EmptyState framed={false} title="Belum ada aktivitas">
+                Order dan pembayaran yang dicatat kasir ini muncul di sini.
+              </EmptyState>
+            }
+          />
         </section>
       </div>
     </>

@@ -15,6 +15,11 @@ export function signOut() {
   request.headers = new Headers();
 }
 
+/** Alamat pengirim, supaya batas pendaftaran per IP tidak terbagi antar tes. */
+export function fromIp(ip: string) {
+  request.headers = new Headers({ "x-forwarded-for": ip });
+}
+
 export async function addCredential(userId: bigint) {
   await prisma.account.create({
     data: {

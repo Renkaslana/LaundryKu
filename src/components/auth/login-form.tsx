@@ -28,18 +28,24 @@ const ROLE_ICON = {
   super_admin: ShieldCheck,
 };
 
+/** Password benar, tetapi akunnya masih meminta kode dari aplikasi autentikator. */
+const CODE_STEP = "kode";
+
 async function signIn(values: Input): Promise<ActionResult> {
-  const { error } = await authClient.signIn.email({
+  const { data, error } = await authClient.signIn.email({
     email: values.identifier, // nomor WA diubah ke email di server
     password: values.password,
     rememberMe: values.rememberMe,
   });
-  if (!error) return { ok: true };
+  if (!error) {
+    const needsCode = data && "twoFactorRedirect" in data;
+    return { ok: true, id: needsCode ? CODE_STEP : undefined };
+  }
   const message =
     error.status === 429
       ? "Terlalu banyak percobaan. Tunggu 1 menit lalu coba lagi."
       : error.code === "EMAIL_NOT_VERIFIED"
-        ? "Email belum diverifikasi. Kami baru mengirim ulang tautannya, silakan cek email Anda."
+        ? "Email belum diverifikasi. Kami baru mengirim ulang tautannya, silakan cek email Anda. Kalau emailnya salah, daftar ulang saja."
         : error.code === "USER_INACTIVE"
           ? "Akun ini dinonaktifkan. Hubungi pemilik laundry."
           : error.status >= 500 || !error.status
@@ -69,8 +75,12 @@ export function LoginForm({
         ref={formRef}
         method="post"
         noValidate
-        onSubmit={submitTo(form, signIn, () => {
+        onSubmit={submitTo(form, signIn, (_, step) => {
           setDone(true);
+          if (step === CODE_STEP) {
+            router.replace("/kode-masuk");
+            return;
+          }
           router.replace("/app");
           router.refresh(); // buang cache router milik sesi sebelumnya
         })}
@@ -130,7 +140,12 @@ export function LoginForm({
             <h2 id="demo" className="mb-2 text-sm font-semibold">
               Akun demo: pilih satu, lalu tekan Masuk
             </h2>
-            <ul className="grid grid-cols-3 gap-2">
+            <ul
+              className={cn(
+                "grid gap-2",
+                demoAccounts.length > 3 ? "grid-cols-2" : "grid-cols-3",
+              )}
+            >
               {demoAccounts.map(({ role, email, password, label, note }) => {
                 const Icon = ROLE_ICON[role];
                 return (
@@ -151,8 +166,8 @@ export function LoginForm({
                       className={cn(
                         "focus-visible:ring-ring/50 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]",
                         identifier === email
-                          ? "border-primary bg-tone-blue-soft"
-                          : "bg-tone-blue-soft/60 hover:bg-tone-blue-soft border-transparent",
+                          ? "border-primary bg-selected"
+                          : "bg-selected/60 hover:bg-selected border-transparent",
                       )}
                     >
                       <Icon className="text-primary size-5" aria-hidden />

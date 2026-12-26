@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
 import { getSession } from "@/server/auth";
 import { supportUrl } from "@/server/billing";
+import { tenantDb } from "@/server/db";
 
 export const metadata: Metadata = { title: "Akun dinonaktifkan" };
 
@@ -17,6 +18,16 @@ export default async function SuspendedPage() {
     redirect("/app");
   }
   const support = supportUrl();
+  // Alasannya untuk pemilik saja; laundryId dari sesi.
+  const suspension =
+    user.role === "owner" && user.laundryId
+      ? await tenantDb(user.laundryId).activityLog.findFirst({
+          where: { action: "admin.laundry_suspended" },
+          orderBy: { id: "desc" },
+          select: { changes: true },
+        })
+      : null;
+  const { note } = (suspension?.changes ?? {}) as { note?: string };
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-10">
       <Wordmark />
@@ -27,6 +38,11 @@ export default async function SuspendedPage() {
         Data Anda masih tersimpan. Hubungi admin LaundryKu untuk mengaktifkannya
         lagi.
       </p>
+      {note && (
+        <p className="bg-secondary rounded-lg p-4 break-words">
+          <span className="font-semibold">Alasan:</span> {note}
+        </p>
+      )}
       <div className="flex flex-wrap gap-3">
         {support && (
           <Button asChild>

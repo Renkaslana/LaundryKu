@@ -15,7 +15,7 @@ export function Badge({
     <span
       data-slot="badge"
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-semibold",
+        "rounded-tag inline-flex shrink-0 items-center gap-1.5 px-2.5 py-0.5 text-sm font-semibold",
         className,
       )}
     >

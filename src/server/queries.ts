@@ -1,11 +1,11 @@
 import type { OrderService } from "@/components/app/order-form";
 import type { NotificationRow } from "@/components/app/notification-list";
-import type { OrderRow } from "@/components/app/orders-manager";
+import type { OrderRow } from "@/components/app/order-columns";
 import type { ServiceRow } from "@/components/app/services-manager";
 import type { Order, OrderItem } from "@/generated/prisma/client";
 import { formatDateTime, formatQty, UNIT_LABELS } from "@/lib/format";
+import { orderTiming } from "@/lib/order-timing";
 import { toHundredths } from "@/lib/order-calc";
-import { EDITABLE_STATUSES } from "@/lib/order-status";
 import { EVENT_LIST, MESSAGE_EVENTS } from "@/lib/whatsapp";
 import type { tenantDb } from "./db";
 
@@ -51,16 +51,22 @@ export async function getSettings(db: Db, laundryId: bigint) {
   };
 }
 
-/** Filter nama atau nomor. "0812-34" dan "+62 812 34" dicari sebagai 6281234. */
+/**
+ * Filter nama atau nomor. "0812-34" dan "+62 812 34" dicari sebagai 6281234; "0111" juga
+ * menemukan nomor yang berakhiran itu.
+ */
 export function customerSearch(query: string) {
   if (!query) return {};
-  const digits = /^[\d\s()+-]+$/.test(query)
-    ? query.replace(/\D/g, "").replace(/^0/, "62")
-    : "";
+  const digits = /^[\d\s()+-]+$/.test(query) ? query.replace(/\D/g, "") : "";
   return {
     OR: [
       { name: { contains: query, mode: "insensitive" as const } },
-      ...(digits ? [{ phone: { contains: digits } }] : []),
+      ...(digits
+        ? [
+            { phone: { contains: digits } },
+            { phone: { contains: digits.replace(/^0/, "62") } },
+          ]
+        : []),
     ],
   };
 }
@@ -71,22 +77,24 @@ type OrderListItem = Pick<
   | "code"
   | "status"
   | "total"
+  | "paidAmount"
   | "paymentStatus"
   | "estimatedDoneAt"
+  | "doneAt"
   | "pickedUpAt"
+  | "cancelledAt"
   | "createdAt"
 > & {
-  customer: { name: string };
+  customer: { name: string; waOptOut: boolean };
   items: Pick<OrderItem, "serviceName" | "unit" | "qty">[];
 };
 
 export const ORDER_LIST_INCLUDE = {
-  customer: { select: { name: true } },
+  customer: { select: { name: true, waOptOut: true } },
   items: { orderBy: { id: "asc" } },
 } as const;
 
 export function toOrderRow(order: OrderListItem, now: Date): OrderRow {
-  const inProgress = EDITABLE_STATUSES.includes(order.status);
   return {
     id: String(order.id),
     code: order.code,
@@ -98,12 +106,11 @@ export function toOrderRow(order: OrderListItem, now: Date): OrderRow {
       )
       .join(", "),
     total: order.total.toFixed(0),
+    remaining: order.total.minus(order.paidAmount).toNumber(),
+    waOptOut: order.customer.waOptOut,
     status: order.status,
     paymentStatus: order.paymentStatus,
-    timing: inProgress
-      ? `Estimasi ${formatDateTime(order.estimatedDoneAt)}`
-      : `Masuk ${formatDateTime(order.createdAt)}`,
-    late: inProgress && order.estimatedDoneAt < now,
+    timing: orderTiming(order, now),
   };
 }
 
@@ -161,6 +168,21 @@ export const getWaDevice = (db: Db) =>
   db.waDevice.findFirst({
     select: { phone: true, status: true, lastCheckedAt: true },
   });
+
+/**
+ * Apakah order yang menjadi "Selesai" memicu pesan ke pelanggan. Syaratnya harus sama dengan
+ * createMessages(); penolakan per pelanggan (`waOptOut`) diperiksa terpisah.
+ */
+export async function sendsDoneMessage(db: Db) {
+  const [device, template] = await Promise.all([
+    db.waDevice.findFirst({ select: { id: true } }),
+    db.messageTemplate.findFirst({
+      where: { event: "order_done" },
+      select: { isActive: true },
+    }),
+  ]);
+  return device !== null && (template?.isActive ?? true);
+}
 
 /** Template laundry, atau teks bawaan jika belum pernah diubah. */
 export async function listTemplates(db: Db) {

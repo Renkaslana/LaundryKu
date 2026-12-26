@@ -7,7 +7,7 @@ import {
   Store,
   UserRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { submitTo } from "@/components/app/form";
@@ -35,7 +35,21 @@ export function RegisterForm({
   form: UseFormReturn<RegisterFormInput>;
 }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
-  if (sentTo) return <CheckEmail email={sentTo} />;
+  const [fixingEmail, setFixingEmail] = useState(false);
+  useEffect(() => {
+    if (fixingEmail) form.setFocus("email", { shouldSelect: true });
+  }, [fixingEmail, form]);
+  if (sentTo) {
+    return (
+      <CheckEmail
+        email={sentTo}
+        onEdit={() => {
+          setSentTo(null);
+          setFixingEmail(true);
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -51,8 +65,9 @@ export function RegisterForm({
         noValidate
         className="@container"
         onSubmit={submitTo(form, register, ({ email }) => {
+          // Isiannya dibiarkan, supaya salah ketik email tinggal diperbaiki.
           setSentTo(email);
-          form.reset();
+          setFixingEmail(false);
         })}
       >
         <div className="space-y-3.5">
@@ -168,7 +183,7 @@ function LegalLink({ href, children }: { href: string; children: string }) {
   );
 }
 
-function CheckEmail({ email }: { email: string }) {
+function CheckEmail({ email, onEdit }: { email: string; onEdit: () => void }) {
   const [pending, setPending] = useState(false);
   async function resend() {
     setPending(true);
@@ -194,6 +209,13 @@ function CheckEmail({ email }: { email: string }) {
         disabled={pending}
       >
         Kirim ulang email
+      </Button>
+      <Button
+        variant="ghost"
+        className="text-primary mt-2 h-12 w-full rounded-xl text-base"
+        onClick={onEdit}
+      >
+        Email salah? Ubah
       </Button>
     </>
   );

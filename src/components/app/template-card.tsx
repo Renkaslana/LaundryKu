@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useOptimistic, useState, useTransition } from "react";
+import { ChevronDown } from "lucide-react";
+import { useId, useOptimistic, useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,9 @@ import {
   SAMPLE_VARIABLES,
 } from "@/lib/whatsapp";
 import { saveTemplate } from "@/server/actions/whatsapp";
+import { cn } from "@/lib/utils";
 import { callAction, SubmitButton, submitTo, TextareaField } from "./form";
+import { useUnsaved } from "./unsaved";
 
 type Props = {
   event: MessageEvent;
@@ -23,10 +26,12 @@ type Props = {
   laundry: { name: string; address: string };
 };
 
-/** Sakelar langsung tersimpan; editor baru dibuka saat diminta supaya halaman tetap pendek. */
+/** Sakelar langsung tersimpan. Isi pesan dan editornya dilipat supaya halaman tetap pendek. */
 export function TemplateCard({ event, values, laundry }: Props) {
   const { label, trigger } = MESSAGE_EVENTS[event];
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const id = useId();
   const [isActive, setActive] = useOptimistic(values.isActive);
   const [, startTransition] = useTransition();
 
@@ -41,22 +46,42 @@ export function TemplateCard({ event, values, laundry }: Props) {
     });
 
   return (
-    <div className="space-y-4 py-6 first:pt-0 last:pb-0">
-      <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
-        <span>
-          <span className="block font-semibold">{label}</span>
-          <span className="text-muted-foreground block text-sm">{trigger}</span>
-        </span>
-        <Switch
-          checked={isActive}
-          onCheckedChange={toggle}
-          aria-label={`Kirim pesan ${label}`}
-        />
-      </label>
-      {isActive &&
-        (editing ? (
+    <div>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          // Yang sedang diubah tidak ikut terlipat, supaya isiannya tidak hilang.
+          onClick={() => setOpen(editing || !open)}
+          className="focus-visible:ring-ring/50 flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-3 text-left outline-none focus-visible:ring-[3px]"
+        >
+          <ChevronDown
+            className={cn(
+              "text-muted-foreground size-5 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
+              open && "rotate-180",
+            )}
+            aria-hidden
+          />
+          <span className="min-w-0">
+            <span className="block font-semibold">{label}</span>
+            <span className="text-muted-foreground block text-sm">
+              {trigger}
+            </span>
+          </span>
+        </button>
+        <label className="flex size-11 shrink-0 cursor-pointer items-center justify-end">
+          <Switch
+            checked={isActive}
+            onCheckedChange={toggle}
+            aria-label={`Kirim pesan ${label}`}
+          />
+        </label>
+      </div>
+      <div id={id} hidden={!open} className="space-y-4 pb-5">
+        {editing ? (
           <TemplateForm
-            {...{ event, values, laundry }}
+            {...{ event, values, laundry, isActive }}
             onClose={() => setEditing(false)}
           />
         ) : (
@@ -66,14 +91,15 @@ export function TemplateCard({ event, values, laundry }: Props) {
               Ubah pesan
             </Button>
           </>
-        ))}
+        )}
+      </div>
     </div>
   );
 }
 
 function Preview({ body, laundry }: { body: string } & Pick<Props, "laundry">) {
   return (
-    <p className="bg-tone-green-soft max-w-prose rounded-lg p-3 break-words whitespace-pre-line">
+    <p className="bg-status-done-soft max-w-prose rounded-lg p-3 break-words whitespace-pre-line">
       {renderTemplate(body, {
         ...SAMPLE_VARIABLES,
         laundry: laundry.name,
@@ -87,14 +113,17 @@ function TemplateForm({
   event,
   values,
   laundry,
+  isActive,
   onClose,
-}: Props & { onClose: () => void }) {
+}: Props & { isActive: boolean; onClose: () => void }) {
   const defaultBody = MESSAGE_EVENTS[event].body;
   const form = useForm<TemplateInput>({
     resolver: zodResolver(templateSchema),
-    defaultValues: { body: values.body, isActive: true },
+    defaultValues: { body: values.body, isActive },
   });
   const body = useWatch({ control: form.control, name: "body" });
+
+  useUnsaved(body !== values.body);
 
   function insert(variable: string) {
     const input = document.getElementById(
@@ -116,7 +145,7 @@ function TemplateForm({
       noValidate
       onSubmit={submitTo(
         form,
-        (input) => saveTemplate(event, input),
+        ({ body }) => saveTemplate(event, { body, isActive }),
         () => {
           toast.success("Pesan tersimpan");
           onClose();
@@ -133,7 +162,7 @@ function TemplateForm({
           autoFocus
         />
         <div>
-          <p className="mb-2 text-sm font-medium">Sisipkan data</p>
+          <p className="mb-2 text-sm font-semibold">Sisipkan data</p>
           <div className="flex flex-wrap gap-2">
             {Object.keys(SAMPLE_VARIABLES).map((name) => (
               <Button
@@ -149,7 +178,7 @@ function TemplateForm({
           </div>
         </div>
         <div>
-          <p className="mb-2 text-sm font-medium">Contoh hasil</p>
+          <p className="mb-2 text-sm font-semibold">Contoh hasil</p>
           <Preview body={body} laundry={laundry} />
         </div>
         <div className="flex flex-wrap gap-2">

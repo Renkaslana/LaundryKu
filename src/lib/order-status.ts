@@ -40,6 +40,19 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
 
 export const nextStatuses = (from: OrderStatus) => NEXT[from];
 
+/** Tindakan yang ditawarkan menurut keadaan order. Yang pertama adalah tombol utama. */
+export function orderSteps(
+  status: OrderStatus,
+  owing: boolean,
+): (OrderStatus | "pay")[] {
+  const next = NEXT[status];
+  if (!owing || status === "cancelled") return next;
+  // Cucian yang siap diserahkan dibayar dulu.
+  return status === "done" || status === "picked_up"
+    ? ["pay", ...next]
+    : [...next, "pay"];
+}
+
 /** Owner boleh mengoreksi ke status mana pun. Pembatalan punya jalur sendiri (butuh alasan). */
 export function canChangeStatus(
   from: OrderStatus,

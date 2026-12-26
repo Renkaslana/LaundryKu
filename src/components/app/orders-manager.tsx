@@ -1,65 +1,78 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ListChecks, Plus, SlidersHorizontal } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { type Column, DataList } from "@/components/ui/data-list";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { SlideUp } from "@/components/ui/motion";
-import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { Pagination } from "@/components/ui/pagination";
+import { SearchInput } from "@/components/ui/search-input";
+import { TabNav } from "@/components/ui/tab-nav";
 import type { OrderStatus, PaymentStatus } from "@/generated/prisma/enums";
-import { PAYMENT_LABELS } from "@/lib/payment";
-import { formatRupiah } from "@/lib/format";
+import { formatDay, formatRupiah } from "@/lib/format";
+import {
+  NO_FILTERS,
+  ORDER_TABS,
+  ORDER_VIEWS,
+  type OrderFilters,
+  ordersHref,
+  type OrderView,
+} from "@/lib/order-list";
 import {
   nextStatuses,
   STATUS_ACTIONS,
-  STATUS_FLOW,
   STATUS_LABELS,
 } from "@/lib/order-status";
-import { cn } from "@/lib/utils";
+import { PAYMENT_LABELS } from "@/lib/payment";
+import { statusEffects, type StatusTarget } from "@/lib/status-effects";
 import { changeOrderStatus } from "@/server/actions/orders";
-import { callAction } from "./form";
 import { DateFilter } from "./date-filter";
-import { EmptyState } from "./page-header";
-import { PaymentLabel } from "./payment-badge";
-import { StatusBadge } from "./status-badge";
-
-export type OrderRow = {
-  id: string;
-  code: string;
-  customerName: string;
-  summary: string;
-  total: string;
-  status: OrderStatus;
-  paymentStatus: PaymentStatus;
-  /** Mis. "Selesai 28 Des 10.00" */
-  timing: string;
-  late: boolean;
-};
-
-export type OrderFilters = {
-  q: string;
-  status: OrderStatus | "";
-  pay: PaymentStatus | "";
-  from: string;
-  to: string;
-};
+import { callAction } from "./form";
+import { ORDER_COLUMNS, type OrderRow } from "./order-columns";
+import { type OrderDetailView, OrderDrawer } from "./order-detail";
+import { PageHeader } from "./page-header";
 
 export function OrdersManager({
-  orders,
+  rows,
+  notifyDone,
+  waDown,
+  canWrite,
+  canCreate,
+  opened,
   filters,
   counts,
   page,
   pageCount,
   total,
 }: {
-  orders: OrderRow[];
+  rows: OrderRow[];
+  /** Menandai selesai mengirim WhatsApp ke pelanggan. */
+  notifyDone: boolean;
+  /** Nomor WhatsApp laundry terputus. */
+  waDown: boolean;
+  canWrite: boolean;
+  canCreate: boolean;
+  /** Order yang panelnya terbuka (?order=). */
+  opened: OrderDetailView | null;
   filters: OrderFilters;
   counts: Partial<Record<OrderStatus, number>>;
   page: number;
@@ -68,12 +81,17 @@ export function OrdersManager({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [query, setQuery] = useState(filters.q);
+  const [filtering, setFiltering] = useState(false);
+  /** Di HP kotak centang baru muncul setelah "Pilih beberapa order". */
+  const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [confirming, setConfirming] = useState<OrderStatus | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   // Pilihan yang sudah tidak tampil (ganti filter/halaman) tidak ikut diproses.
-  const selected = orders.filter((o) => selectedIds.includes(o.id));
+  const selected = rows.filter((o) => selectedIds.includes(o.id));
   const actions = selected
     .map((o) => nextStatuses(o.status))
     .reduce<OrderStatus[] | null>(
@@ -81,264 +99,561 @@ export function OrdersManager({
         common ? common.filter((s) => next.includes(s)) : next,
       null,
     );
-  const selectable = orders.filter((o) => nextStatuses(o.status).length > 0);
+  const selectable = canWrite
+    ? rows.filter((o) => nextStatuses(o.status).length > 0)
+    : [];
+  const allSelected =
+    selectable.length > 0 && selected.length === selectable.length;
 
-  function hrefFor(patch: Partial<OrderFilters>, nextPage = 1) {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries({ ...filters, ...patch })) {
-      if (value) params.set(key, value);
-    }
-    if (nextPage > 1) params.set("page", String(nextPage));
-    return params.size ? `/app/orders?${params}` : "/app/orders";
-  }
+  const hrefFor = (patch: Partial<OrderFilters>, nextPage = 1) =>
+    ordersHref({ ...filters, ...patch }, nextPage);
   const go = (href: string) => startTransition(() => router.replace(href));
 
   function search(q: string) {
+    setQuery(q);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => go(hrefFor({ q: q.trim() })), 300);
   }
+  function reset(patch: Partial<OrderFilters>) {
+    clearTimeout(timer.current);
+    if (patch.q === "") setQuery("");
+    go(hrefFor(patch));
+  }
 
-  function apply(to: OrderStatus) {
+  const targets = selected.map((o) => ({
+    ...o,
+    notify: notifyDone && !o.waOptOut,
+  }));
+
+  /** Tanya dulu jika akibatnya tidak bisa ditarik: pesan terkirim atau cucian belum lunas. */
+  function request(to: OrderStatus) {
+    const { messages, unpaid } = statusEffects(targets, to);
+    if (messages > 0 || unpaid.length > 0) setConfirming(to);
+    else apply(to, selected);
+  }
+
+  function apply(to: OrderStatus, chosen: OrderRow[]) {
     startTransition(async () => {
       const result = await callAction(() =>
         changeOrderStatus(
-          selected.map((o) => o.id),
+          chosen.map((o) => o.id),
           to,
         ),
       );
+      setConfirming(null);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      toast.success(`${selected.length} order menjadi ${STATUS_LABELS[to]}`);
-      setSelectedIds([]);
+      toast.success(`${chosen.length} order menjadi ${STATUS_LABELS[to]}`);
+      // Yang tidak ikut diproses tetap terpilih supaya bisa ditindaklanjuti.
+      const done = new Set(chosen.map((o) => o.id));
+      setSelectedIds((ids) => ids.filter((id) => !done.has(id)));
     });
   }
 
-  const allCount = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  const toggleAll = () =>
+    setSelectedIds(allSelected ? [] : selectable.map((o) => o.id));
+
+  const countOf = (view: OrderView) =>
+    ORDER_VIEWS[view].statuses.reduce((sum, s) => sum + (counts[s] ?? 0), 0);
+  // "Diambil" dan "Dibatalkan" adalah bagian dari Riwayat; "Semua" hanya muncul jika dipilih.
+  const activeTab =
+    filters.status === "picked_up" || filters.status === "cancelled"
+      ? "history"
+      : filters.status;
+  const tabs: OrderView[] =
+    activeTab === "all" ? [...ORDER_TABS, "all"] : [...ORDER_TABS];
+
+  const active = [
+    activeTab === filters.status ? "" : ORDER_VIEWS[filters.status].label,
+    filters.late && "Lewat estimasi",
+    filters.pay && PAYMENT_LABELS[filters.pay],
+    filters.from && filters.from === filters.to
+      ? `Masuk ${formatDay(filters.from)}`
+      : [
+          filters.from && `Sejak ${formatDay(filters.from)}`,
+          filters.to && `Sampai ${formatDay(filters.to)}`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+  ].filter(Boolean);
+
+  const createButton = (
+    <Button asChild>
+      <Link href="/app/orders/create">
+        <Plus aria-hidden />
+        Order baru
+      </Link>
+    </Button>
+  );
+  const filterButton = (className: string) => (
+    <Button
+      variant="outline"
+      className={className}
+      onClick={() => setFiltering(true)}
+    >
+      <SlidersHorizontal aria-hidden />
+      Filter{active.length > 0 && ` (${active.length})`}
+    </Button>
+  );
+
+  const columns: Column<OrderRow>[] = [
+    {
+      key: "pilih",
+      header: (
+        <label className="-m-3 flex size-11 cursor-pointer items-center justify-center">
+          <Checkbox
+            aria-label="Pilih semua order di halaman ini"
+            checked={allSelected || (selected.length > 0 && "indeterminate")}
+            disabled={selectable.length === 0}
+            onCheckedChange={toggleAll}
+          />
+        </label>
+      ),
+      card: selecting ? "lead" : "none",
+      className: "w-14",
+      cell: (order) => (
+        // Di HP seluruh kartu menjadi area sentuhnya.
+        <label className="-m-3 flex size-11 cursor-pointer items-center justify-center max-lg:after:absolute max-lg:after:inset-0">
+          <Checkbox
+            aria-label={`Pilih ${order.code}`}
+            disabled={!selectable.includes(order)}
+            checked={selectedIds.includes(order.id)}
+            onCheckedChange={(on) =>
+              setSelectedIds((ids) =>
+                on ? [...ids, order.id] : ids.filter((id) => id !== order.id),
+              )
+            }
+          />
+        </label>
+      ),
+    },
+    ...ORDER_COLUMNS,
+  ];
+
+  const filtered = active.length > 0 || filters.q !== "";
+  const elsewhere = ORDER_TABS.filter(
+    (tab) => tab !== "" && tab !== activeTab && countOf(tab) > 0,
+  );
 
   return (
     <>
-      <div className="mb-4 space-y-3">
-        <div className="relative">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            aria-hidden
+      <PageHeader
+        title="Order"
+        action={
+          <>
+            {canCreate && <div className="max-md:hidden">{createButton}</div>}
+            {filterButton("md:hidden")}
+          </>
+        }
+      />
+      <div className="space-y-3 md:space-y-4">
+        <div className="flex gap-3">
+          <SearchInput
+            className="md:max-w-md"
+            label="Cari nama, nomor HP, atau nota"
+            value={query}
+            onValueChange={search}
           />
-          <Input
-            type="search"
-            className="bg-card pl-10"
-            placeholder="Cari kode nota atau nama"
-            aria-label="Cari order"
-            defaultValue={filters.q}
-            onChange={(e) => search(e.target.value)}
-          />
+          {filterButton("max-md:hidden")}
         </div>
-        <nav
-          aria-label="Filter status"
-          className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0"
-        >
-          {(["", ...STATUS_FLOW, "cancelled"] as const).map((status) => (
-            <Link
-              key={status}
-              href={hrefFor({ status })}
-              replace
-              scroll={false}
-              aria-current={filters.status === status ? "true" : undefined}
-              className={cn(
-                "flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium",
-                filters.status === status
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "bg-card hover:bg-secondary",
-              )}
-            >
-              {status ? STATUS_LABELS[status] : "Semua"}
-              <span className="tabular-nums opacity-80">
-                {status ? (counts[status] ?? 0) : allCount}
-              </span>
-            </Link>
-          ))}
-        </nav>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="w-full text-sm sm:w-44">
-            <span className="text-muted-foreground mb-1 block">Pembayaran</span>
-            <NativeSelect
-              className="bg-card"
-              value={filters.pay}
-              onChange={(e) =>
-                go(hrefFor({ pay: e.target.value as PaymentStatus | "" }))
-              }
-            >
-              <NativeSelectOption value="">Semua</NativeSelectOption>
-              {Object.entries(PAYMENT_LABELS).map(([value, label]) => (
-                <NativeSelectOption key={value} value={value}>
-                  {label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </label>
-          <DateFilter
-            label="Dari"
-            value={filters.from}
-            max={filters.to}
-            onChange={(from) => go(hrefFor({ from }))}
-          />
-          <DateFilter
-            label="Sampai"
-            value={filters.to}
-            min={filters.from}
-            onChange={(to) => go(hrefFor({ to }))}
-          />
-          {(filters.from || filters.to) && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Hapus filter tanggal"
-              onClick={() => go(hrefFor({ from: "", to: "" }))}
-            >
-              <X aria-hidden />
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div
-        aria-busy={pending}
-        className="transition-opacity aria-busy:opacity-60"
-      >
-        <div className="text-muted-foreground mb-1 flex min-h-11 items-center justify-between text-sm">
-          <p role="status" className="tabular-nums">
-            {total} order
-          </p>
-          {selectable.length > 0 && (
+        <TabNav
+          replace
+          fit
+          label="Tahap order"
+          className="max-md:-mx-4"
+          items={tabs.map((tab) => ({
+            href: hrefFor({ status: tab }),
+            label: ORDER_VIEWS[tab].label,
+            count: countOf(tab),
+            active: tab === activeTab,
+          }))}
+        />
+        {active.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 text-sm">
+            <p role="status">
+              Filter: <span className="font-semibold">{active.join(", ")}</span>
+            </p>
             <button
               type="button"
-              className="text-primary min-h-11 font-medium"
+              className="text-primary-strong min-h-11 font-semibold underline-offset-4 hover:underline"
               onClick={() =>
-                setSelectedIds(
-                  selected.length === selectable.length
-                    ? []
-                    : selectable.map((o) => o.id),
-                )
+                reset({
+                  ...NO_FILTERS,
+                  q: filters.q,
+                  status: activeTab === "all" ? "" : activeTab,
+                })
               }
             >
-              {selected.length === selectable.length
-                ? "Batal pilih"
-                : "Pilih semua"}
+              Hapus filter
             </button>
-          )}
-        </div>
-
-        {orders.length === 0 ? (
-          <EmptyState title="Tidak ada order">
-            Tidak ada order yang cocok dengan pencarian atau filter ini.
-          </EmptyState>
-        ) : (
-          <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
-            {orders.map((order) => (
-              <li key={order.id} className="hover:bg-secondary/60 flex">
-                <label className="flex w-12 shrink-0 items-center justify-center">
-                  <input
-                    type="checkbox"
-                    className="accent-primary size-5"
-                    aria-label={`Pilih ${order.code}`}
-                    disabled={nextStatuses(order.status).length === 0}
-                    checked={selectedIds.includes(order.id)}
-                    onChange={(e) =>
-                      setSelectedIds((ids) =>
-                        e.target.checked
-                          ? [...ids, order.id]
-                          : ids.filter((id) => id !== order.id),
-                      )
-                    }
-                  />
-                </label>
-                <Link
-                  href={`/app/orders/${order.id}`}
-                  className="focus-visible:ring-ring/50 min-w-0 flex-1 space-y-1 py-3 pr-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-                >
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 font-semibold break-words">
-                      {order.customerName}
-                    </span>
-                    <StatusBadge status={order.status} />
-                  </span>
-                  <span className="flex justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground min-w-0 truncate">
-                      {order.summary}
-                    </span>
-                    <span className="shrink-0 font-semibold tabular-nums">
-                      {formatRupiah(order.total)}
-                    </span>
-                  </span>
-                  <span className="text-muted-foreground flex flex-wrap justify-between gap-x-3 text-sm tabular-nums">
-                    <span>
-                      {order.code}
-                      <span className={cn(order.late && "text-destructive")}>
-                        {" · "}
-                        {order.late
-                          ? order.timing.replace("Estimasi", "Lewat")
-                          : order.timing}
-                      </span>
-                    </span>
-                    {order.status !== "cancelled" && (
-                      <PaymentLabel status={order.paymentStatus} />
-                    )}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {pageCount > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-4">
-            <Button
-              variant="outline"
-              disabled={page <= 1 || pending}
-              onClick={() => go(hrefFor({}, page - 1))}
-            >
-              Sebelumnya
-            </Button>
-            <span className="text-muted-foreground text-sm tabular-nums">
-              Halaman {page} dari {pageCount}
-            </span>
-            <Button
-              variant="outline"
-              disabled={page >= pageCount || pending}
-              onClick={() => go(hrefFor({}, page + 1))}
-            >
-              Berikutnya
-            </Button>
           </div>
         )}
-      </div>
 
-      <AnimatePresence>
-        {selected.length > 0 && (
-          <SlideUp className="bg-card sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mt-4 flex flex-wrap items-center gap-2 rounded-xl border p-3 shadow-lg md:bottom-4">
-            <p className="mr-auto px-1 text-sm font-medium tabular-nums">
-              {selected.length} dipilih
-            </p>
-            {actions?.length ? (
-              actions.map((to, i) => (
+        <div
+          aria-busy={pending}
+          className="transition-opacity aria-busy:opacity-60"
+        >
+          <DataList
+            label="Daftar order"
+            columns={columns}
+            rows={rows}
+            rowKey={(order) => order.id}
+            // Laptop: panel di samping daftar. HP: halaman sendiri.
+            hrefFor={(order, view) =>
+              view === "table"
+                ? ordersHref(filters, page, order.id)
+                : selecting
+                  ? undefined
+                  : `/app/orders/${order.id}`
+            }
+            isSelected={(order) =>
+              order.id === opened?.id || selectedIds.includes(order.id)
+            }
+            empty={
+              filtered ? (
+                <EmptyState
+                  framed={false}
+                  title={`Tidak ada order ${ORDER_VIEWS[activeTab].label.toLowerCase()} yang cocok`}
+                  action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {elsewhere.map((tab) => (
+                        <Button key={tab} asChild variant="outline">
+                          <Link href={hrefFor({ status: tab })} replace>
+                            {countOf(tab)} di {ORDER_VIEWS[tab].label}
+                          </Link>
+                        </Button>
+                      ))}
+                      {elsewhere.length === 0 && (
+                        <Button
+                          variant="outline"
+                          onClick={() => reset(NO_FILTERS)}
+                        >
+                          Hapus pencarian dan filter
+                        </Button>
+                      )}
+                    </div>
+                  }
+                >
+                  {elsewhere.length > 0
+                    ? "Yang cocok ada di tahap lain."
+                    : "Coba kata lain, atau hapus filternya."}
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  framed={false}
+                  title={
+                    activeTab === ""
+                      ? "Tidak ada cucian yang sedang berjalan"
+                      : `Tidak ada order ${ORDER_VIEWS[activeTab].label.toLowerCase()}`
+                  }
+                  action={activeTab === "" && canCreate && createButton}
+                >
+                  {activeTab === "" && canCreate
+                    ? "Catat cucian yang masuk. Total dan estimasi selesai dihitung otomatis."
+                    : "Order akan muncul di sini saat statusnya berubah."}
+                </EmptyState>
+              )
+            }
+          />
+          <p className="text-muted-foreground mt-3 text-sm tabular-nums">
+            {total} order
+          </p>
+          <Pagination
+            page={page}
+            pageCount={pageCount}
+            onPage={(next) => {
+              go(hrefFor({}, next));
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        </div>
+
+        <AnimatePresence>
+          {(selecting || selected.length > 0) && (
+            <SlideUp className="bg-card shadow-pop sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mt-4 flex flex-wrap items-center gap-2 rounded-xl border p-3 md:bottom-4">
+              <p
+                role="status"
+                className="mr-auto px-1 text-sm font-semibold tabular-nums"
+              >
+                {selected.length > 0
+                  ? `${selected.length} dipilih`
+                  : "Pilih order"}
+              </p>
+              {selecting && selectable.length > 0 && (
+                <Button
+                  variant="ghost"
+                  className="lg:hidden"
+                  onClick={toggleAll}
+                >
+                  {allSelected ? "Kosongkan" : "Pilih semua"}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSelecting(false);
+                  setSelectedIds([]);
+                }}
+              >
+                Batal
+              </Button>
+              {actions?.map((to, i) => (
                 <Button
                   key={to}
+                  className="max-md:flex-1"
                   variant={i === 0 ? "default" : "outline"}
                   disabled={pending}
-                  onClick={() => apply(to)}
+                  onClick={() => request(to)}
                 >
                   {STATUS_ACTIONS[to]}
                 </Button>
-              ))
-            ) : (
-              <p className="text-muted-foreground text-sm">
-                Pilih order dengan status yang sama
-              </p>
-            )}
-          </SlideUp>
+              ))}
+              {actions?.length === 0 && (
+                <p className="text-muted-foreground w-full px-1 text-sm md:w-auto">
+                  Pilih order dengan status yang sama
+                </p>
+              )}
+            </SlideUp>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <Dialog open={filtering} onOpenChange={setFiltering}>
+        <DialogContent variant="sheet">
+          <FilterForm
+            filters={filters}
+            onApply={(next) => {
+              setFiltering(false);
+              go(ordersHref({ ...next, q: filters.q }));
+            }}
+            onSelect={
+              selectable.length > 0
+                ? () => {
+                    setFiltering(false);
+                    setSelecting(true);
+                  }
+                : undefined
+            }
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={confirming !== null && selected.length > 0}
+        onOpenChange={(open) => !open && setConfirming(null)}
+      >
+        {confirming && (
+          <ConfirmBulk
+            to={confirming}
+            targets={targets}
+            waDown={waDown}
+            pending={pending}
+            onApply={(chosen) => apply(confirming, chosen)}
+            onCancel={() => setConfirming(null)}
+          />
         )}
-      </AnimatePresence>
+      </Dialog>
+
+      <OrderDrawer order={opened} listHref={ordersHref(filters, page)} />
     </>
+  );
+}
+
+function FilterForm({
+  filters,
+  onApply,
+  onSelect,
+}: {
+  filters: OrderFilters;
+  onApply: (filters: OrderFilters) => void;
+  onSelect?: () => void;
+}) {
+  const [draft, setDraft] = useState(filters);
+  const update = (patch: Partial<OrderFilters>) =>
+    setDraft((current) => ({ ...current, ...patch }));
+  return (
+    <form
+      className="flex min-h-0 flex-col"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onApply(draft);
+      }}
+    >
+      <DialogHeader>
+        <DialogTitle>Filter order</DialogTitle>
+        <DialogDescription className="sr-only">
+          Saring daftar order menurut tahap, pembayaran, dan tanggal masuk.
+        </DialogDescription>
+      </DialogHeader>
+      <DialogBody className="space-y-4">
+        {onSelect && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full lg:hidden"
+            onClick={onSelect}
+          >
+            <ListChecks aria-hidden />
+            Pilih beberapa order
+          </Button>
+        )}
+        <label className="block text-sm">
+          <span className="mb-1.5 block font-semibold">Tahap</span>
+          <NativeSelect
+            value={draft.status}
+            onChange={(e) => update({ status: e.target.value as OrderView })}
+          >
+            {Object.entries(ORDER_VIEWS).map(([value, { label }]) => (
+              <NativeSelectOption key={value} value={value}>
+                {label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1.5 block font-semibold">Pembayaran</span>
+          <NativeSelect
+            value={draft.pay}
+            onChange={(e) =>
+              update({ pay: e.target.value as PaymentStatus | "" })
+            }
+          >
+            <NativeSelectOption value="">Semua</NativeSelectOption>
+            {Object.entries(PAYMENT_LABELS).map(([value, label]) => (
+              <NativeSelectOption key={value} value={value}>
+                {label}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </label>
+        <fieldset className="min-w-0">
+          <legend className="mb-1.5 text-sm font-semibold">
+            Tanggal masuk
+          </legend>
+          <div className="grid grid-cols-2 gap-3 *:max-w-none!">
+            <DateFilter
+              label="Dari"
+              value={draft.from}
+              max={draft.to}
+              onChange={(from) => update({ from })}
+            />
+            <DateFilter
+              label="Sampai"
+              value={draft.to}
+              min={draft.from}
+              onChange={(to) => update({ to })}
+            />
+          </div>
+        </fieldset>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
+          <Checkbox
+            checked={draft.late === "1"}
+            onCheckedChange={(on) => update({ late: on ? "1" : "" })}
+          />
+          Hanya yang lewat estimasi
+        </label>
+      </DialogBody>
+      <DialogFooter className="flex-row *:flex-1 sm:*:flex-none">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onApply(NO_FILTERS)}
+        >
+          Hapus filter
+        </Button>
+        <Button type="submit">Terapkan</Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function ConfirmBulk({
+  to,
+  targets,
+  waDown,
+  pending,
+  onApply,
+  onCancel,
+}: {
+  to: OrderStatus;
+  targets: (OrderRow & StatusTarget)[];
+  waDown: boolean;
+  pending: boolean;
+  onApply: (chosen: OrderRow[]) => void;
+  onCancel: () => void;
+}) {
+  const { messages, unpaid } = statusEffects(targets, to);
+  if (unpaid.length === 0) {
+    return (
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Tandai {targets.length} order selesai?</DialogTitle>
+          <DialogDescription>
+            {waDown
+              ? `WhatsApp terputus, jadi ${messages} pelanggan belum tentu dikabari bahwa cuciannya siap diambil.`
+              : `${messages} pelanggan langsung dikabari lewat WhatsApp bahwa cuciannya siap diambil. Pesan tidak bisa ditarik.`}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onCancel}>
+            Batal
+          </Button>
+          <Button disabled={pending} onClick={() => onApply(targets)}>
+            {pending ? "Memproses…" : STATUS_ACTIONS[to]}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    );
+  }
+  const paid = targets.filter((o) => o.remaining <= 0);
+  const owed = unpaid.reduce((sum, o) => sum + o.remaining, 0);
+  return (
+    <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>{unpaid.length} order belum lunas</DialogTitle>
+        <DialogDescription>
+          Total tagihannya {formatRupiah(owed)}. Terima pembayarannya sebelum
+          cucian diserahkan.
+        </DialogDescription>
+      </DialogHeader>
+      <ul className="divide-y border-y">
+        {unpaid.map((o) => (
+          <li key={o.id}>
+            <Link
+              href={`/app/orders/${o.id}`}
+              className="hover:bg-secondary flex min-h-11 items-center justify-between gap-3 py-2 tabular-nums"
+            >
+              <span className="min-w-0 break-words">
+                {o.customerName}{" "}
+                <span className="text-muted-foreground text-sm">{o.code}</span>
+              </span>
+              <span className="shrink-0 font-semibold">
+                {formatRupiah(o.remaining)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <DialogFooter>
+        <Button
+          variant="outline"
+          disabled={pending}
+          onClick={() => onApply(targets)}
+        >
+          Tetap serahkan semua
+        </Button>
+        {paid.length > 0 ? (
+          <Button autoFocus disabled={pending} onClick={() => onApply(paid)}>
+            {pending ? "Memproses…" : `Serahkan ${paid.length} yang lunas`}
+          </Button>
+        ) : (
+          <Button autoFocus onClick={onCancel}>
+            Batal
+          </Button>
+        )}
+      </DialogFooter>
+    </DialogContent>
   );
 }

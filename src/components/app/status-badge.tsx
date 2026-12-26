@@ -22,7 +22,11 @@ const STYLES: Record<OrderStatus, { icon: LucideIcon; color: string }> = {
   },
   ironing: { icon: Shirt, color: "bg-status-ironing-soft text-status-ironing" },
   done: { icon: CircleCheck, color: "bg-status-done-soft text-status-done" },
-  picked_up: { icon: PackageCheck, color: "bg-status-picked-up text-white" },
+  picked_up: {
+    icon: PackageCheck,
+    color:
+      "bg-status-picked-up-soft text-status-picked-up inset-ring-status-picked-up-line inset-ring",
+  },
   cancelled: {
     icon: CircleX,
     color: "bg-status-cancelled-soft text-status-cancelled",

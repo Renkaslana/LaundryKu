@@ -1,6 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { MessageCircle } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -9,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -18,72 +21,190 @@ import {
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import type { OrderStatus } from "@/generated/prisma/enums";
+import { formatRupiah } from "@/lib/format";
 import {
-  nextStatuses,
+  orderSteps,
   STATUS_ACTIONS,
   STATUS_FLOW,
   STATUS_LABELS,
 } from "@/lib/order-status";
 import { type CancelInput, cancelSchema } from "@/lib/schemas";
+import {
+  doneNotice,
+  statusEffects,
+  type StatusTarget,
+} from "@/lib/status-effects";
+import { cn } from "@/lib/utils";
 import { cancelOrder, changeOrderStatus } from "@/server/actions/orders";
 import { callAction, SubmitButton, submitTo, TextareaField } from "./form";
+import { PaymentDialog } from "./payment-actions";
 
-/** Tombol maju ke status berikutnya. */
-export function StatusActions({
-  id,
-  status,
-}: {
+type OrderTarget = StatusTarget & {
   id: string;
-  status: OrderStatus;
+  code: string;
+  customerName: string;
+  paid: number;
+  canSend: boolean;
+  waDown: boolean;
+  canWrite: boolean;
+  chat: { url: string; filled: boolean; needed: boolean };
+};
+
+/**
+ * Tindakan menurut keadaan order: satu tombol utama, sisanya di bawahnya. Tetap dirender walau
+ * tidak ada tombol lagi, karena layar "Pembayaran tersimpan" ada di dalamnya.
+ */
+export function OrderActions({
+  order,
+  initialPay = false,
+  className,
+}: {
+  order: OrderTarget;
+  /** Pembayaran langsung terbuka setelah order baru disimpan (§7.2). */
+  initialPay?: boolean;
+  className?: string;
 }) {
-  const [pending, change] = useChangeStatus(id);
-  const next = nextStatuses(status);
-  if (next.length === 0) return null;
+  const router = useRouter();
+  const pathname = usePathname();
+  const steps = order.canWrite
+    ? orderSteps(order.status, order.remaining > 0)
+    : [];
+  const { pending, change, pay, dialog } = useOrderSteps(order, {
+    initialPay: initialPay && steps.includes("pay"),
+    onPayClosed: () => {
+      // Buang ?bayar=1 supaya dialog tidak terbuka lagi saat halaman dimuat ulang.
+      if (initialPay) router.replace(pathname, { scroll: false });
+    },
+  });
+  const tellsCustomer =
+    steps.includes("done") && statusEffects([order], "done").messages > 0;
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
-      {next.map((to, i) => (
-        <Button
-          key={to}
-          size="lg"
-          variant={i === 0 ? "default" : "outline"}
-          disabled={pending}
-          onClick={() => change(to)}
-        >
-          {STATUS_ACTIONS[to]}
-        </Button>
-      ))}
-    </div>
+    <>
+      {steps.length > 0 && (
+        <div className={className}>
+          {order.chat.needed && (
+            <Button asChild variant="outline" size="lg" className="mb-2 w-full">
+              <a href={order.chat.url} target="_blank" rel="noreferrer">
+                <MessageCircle aria-hidden />
+                Kabari sudah selesai
+              </a>
+            </Button>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            {steps.map((step, index) => (
+              <Button
+                key={step}
+                size="lg"
+                variant={index === 0 ? "default" : "outline"}
+                disabled={pending}
+                className={cn(
+                  "px-3 max-md:text-sm",
+                  // HP: dua tombol berdampingan. Selain itu tombol utama selebar panel.
+                  steps.length === 2
+                    ? "md:col-span-2"
+                    : index === 0 && "col-span-2",
+                )}
+                onClick={() => (step === "pay" ? pay() : change(step))}
+              >
+                {step === "pay"
+                  ? index === 0
+                    ? "Terima pembayaran"
+                    : "Catat pembayaran"
+                  : STATUS_ACTIONS[step]}
+              </Button>
+            ))}
+          </div>
+          {tellsCustomer && (
+            <p className="text-muted-foreground mt-2 text-center text-[0.8125rem]">
+              {doneNotice(order.waDown)}
+            </p>
+          )}
+        </div>
+      )}
+      {dialog}
+    </>
   );
 }
 
-function useChangeStatus(id: string) {
+/** Order yang belum lunas ditanyakan dulu sebelum ditandai diambil. */
+function useOrderSteps(
+  order: OrderTarget,
+  {
+    initialPay = false,
+    onPayClosed,
+  }: { initialPay?: boolean; onPayClosed?: () => void } = {},
+) {
   const [pending, startTransition] = useTransition();
-  const change = (to: OrderStatus) =>
+  const [asking, setAsking] = useState(false);
+  const [paying, setPaying] = useState(initialPay);
+
+  const save = (to: OrderStatus) =>
     startTransition(async () => {
-      const result = await callAction(() => changeOrderStatus([id], to));
+      const result = await callAction(() => changeOrderStatus([order.id], to));
       if (result.ok) toast.success(`Status menjadi ${STATUS_LABELS[to]}`);
       else toast.error(result.error);
+      setAsking(false);
     });
-  return [pending, change] as const;
+  const change = (to: OrderStatus) => {
+    if (statusEffects([order], to).unpaid.length > 0) setAsking(true);
+    else save(to);
+  };
+
+  const dialog = (
+    <>
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cucian ini belum lunas</DialogTitle>
+            <DialogDescription>
+              {order.customerName} masih punya tagihan{" "}
+              {formatRupiah(order.remaining)}. Terima pembayarannya sebelum
+              cucian diserahkan.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => save("picked_up")}
+            >
+              {pending ? "Memproses…" : "Tetap serahkan"}
+            </Button>
+            <Button
+              autoFocus
+              disabled={pending}
+              onClick={() => {
+                setAsking(false);
+                setPaying(true);
+              }}
+            >
+              Terima pembayaran
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <PaymentDialog
+        order={order}
+        open={paying}
+        onClose={() => {
+          setPaying(false);
+          onPayClosed?.();
+        }}
+        onPickUp={() => change("picked_up")}
+      />
+    </>
+  );
+  return { pending, change, pay: () => setPaying(true), dialog };
 }
 
 /** Koreksi status dan pembatalan, khusus owner (§7.3). */
-export function OwnerActions({
-  id,
-  code,
-  status,
-}: {
-  id: string;
-  code: string;
-  status: OrderStatus;
-}) {
-  const [pending, change] = useChangeStatus(id);
+export function OwnerActions({ order }: { order: OrderTarget }) {
+  const { id, code, status, paid } = order;
+  const { pending, change, dialog } = useOrderSteps(order);
   const [target, setTarget] = useState<OrderStatus | "">("");
   const [cancelling, setCancelling] = useState(false);
-  if (status === "cancelled") return null;
   return (
-    <section className="bg-card shadow-card space-y-4 rounded-xl border p-4 sm:p-6">
-      <h2 className="font-semibold">Koreksi (khusus pemilik)</h2>
+    <>
       <div className="flex gap-2">
         <NativeSelect
           aria-label="Ubah status ke"
@@ -108,9 +229,15 @@ export function OwnerActions({
           Ubah status
         </Button>
       </div>
+      {target && statusEffects([order], target).messages > 0 && (
+        <p className="text-muted-foreground text-sm">
+          {doneNotice(order.waDown)}.
+        </p>
+      )}
+      {dialog}
       <Button
         variant="outline"
-        className="text-destructive w-full sm:w-auto"
+        className="text-destructive"
         onClick={() => setCancelling(true)}
       >
         Batalkan order
@@ -120,13 +247,28 @@ export function OwnerActions({
           <DialogHeader>
             <DialogTitle>Batalkan {code}?</DialogTitle>
             <DialogDescription>
-              Order yang dibatalkan tidak bisa diaktifkan lagi.
+              {paid > 0
+                ? `Order ini sudah dibayar ${formatRupiah(paid)}. Hapus dulu pembayarannya, lalu batalkan ordernya.`
+                : "Order yang dibatalkan tidak bisa diaktifkan lagi."}
             </DialogDescription>
           </DialogHeader>
-          <CancelForm id={id} onDone={() => setCancelling(false)} />
+          {paid > 0 ? (
+            <Button
+              onClick={() => {
+                setCancelling(false);
+                document
+                  .getElementById("pembayaran")
+                  ?.scrollIntoView({ block: "center" });
+              }}
+            >
+              Lihat pembayaran
+            </Button>
+          ) : (
+            <CancelForm id={id} onDone={() => setCancelling(false)} />
+          )}
         </DialogContent>
       </Dialog>
-    </section>
+    </>
   );
 }
 

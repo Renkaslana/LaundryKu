@@ -21,9 +21,14 @@ import {
 } from "@/server/actions/whatsapp";
 import { tenantDb } from "@/server/db";
 import { prisma } from "@/server/prisma";
-import { getWaDevice, listNotifications } from "@/server/queries";
+import {
+  getWaDevice,
+  listNotifications,
+  sendsDoneMessage,
+} from "@/server/queries";
 import { sendQueue } from "@/server/queue";
 import { GatewayError, setGateway } from "@/server/services/whatsapp";
+import { getOrderDetail } from "@/server/order-detail";
 import { deliver, HOURLY_LIMIT } from "@/server/services/whatsapp/deliver";
 import { sealToken } from "@/server/services/whatsapp/device";
 import { FakeGateway } from "@/server/services/whatsapp/fake";
@@ -133,6 +138,58 @@ describe("pemicu", () => {
     expect(await messages()).toEqual([]);
   });
 
+  it("tanpa pesan otomatis, chat siap kirim mengikuti keadaan order", async () => {
+    const db = tenantDb(a.laundry.id);
+    const id = String(a.order.id);
+    const chat = async (tenant = db) => {
+      const detail = await getOrderDetail(tenant, { role: "cashier" }, id);
+      if (!detail) return null;
+      const url = new URL(detail.chat.url);
+      return {
+        ...detail.chat,
+        to: url.pathname.slice(1),
+        text: url.searchParams.get("text"),
+      };
+    };
+    expect(await chat()).toMatchObject({
+      to: a.customer.phone,
+      text: expect.stringContaining("sudah kami terima"),
+      needed: false,
+    });
+    await prisma.order.update({
+      where: { id: a.order.id },
+      data: { status: "done" },
+    });
+    await signIn(a.owner.email);
+    expect(
+      await saveTemplate("order_done", {
+        body: "{nama}, cucian {kode} beres & wangi",
+        isActive: true,
+      }),
+    ).toEqual({ ok: true });
+    expect(await chat()).toMatchObject({
+      text: `${a.customer.name}, cucian ${a.order.code} beres & wangi`,
+      needed: true,
+    });
+    // Sudah ada pesan otomatis: tidak diminta mengabari dua kali, kecuali nomornya terputus.
+    await connect(a);
+    expect(await chat()).toMatchObject({ needed: false });
+    await prisma.waDevice.updateMany({ data: { status: "disconnected" } });
+    expect(await chat()).toMatchObject({ needed: true });
+    // Pelanggan yang menolak pesan hanya mendapat chat kosong.
+    await prisma.customer.update({
+      where: { id: a.customer.id },
+      data: { waOptOut: true },
+    });
+    expect(await chat()).toMatchObject({
+      text: null,
+      filled: false,
+      needed: false,
+    });
+    expect(await chat(tenantDb(b.laundry.id))).toBeNull();
+    expect(await messages()).toEqual([]);
+  });
+
   it("order baru membuat pesan dan job di antrean", async () => {
     await connect(a);
     expect((await newOrder()).ok).toBe(true);
@@ -164,6 +221,28 @@ describe("pemicu", () => {
     await changeOrderStatus([id], "picked_up");
     await signIn(a.owner.email);
     expect(await changeOrderStatus([id], "done")).toEqual({ ok: true });
+    expect(await messages()).toHaveLength(1);
+  });
+
+  it("pemberitahuan di tombol Selesai cocok dengan pesan yang dibuat", async () => {
+    const notice = (f: Fixture) => sendsDoneMessage(tenantDb(f.laundry.id));
+    const id = String(a.order.id);
+    await connect(b); // perangkat laundry lain tidak boleh ikut terbaca
+    expect([await notice(a), await notice(b)]).toEqual([false, true]);
+    await changeOrderStatus([id], "done");
+    expect(await messages()).toEqual([]);
+
+    await connect(a);
+    expect(await notice(a)).toBe(true);
+    await setOrder({ status: "washing" });
+    await changeOrderStatus([id], "done");
+    expect(await messages()).toHaveLength(1);
+
+    await signIn(a.owner.email);
+    await saveTemplate("order_done", { body: "Selesai", isActive: false });
+    expect([await notice(a), await notice(b)]).toEqual([false, true]);
+    await setOrder({ status: "washing" });
+    await changeOrderStatus([id], "done");
     expect(await messages()).toHaveLength(1);
   });
 

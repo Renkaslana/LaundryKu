@@ -40,6 +40,8 @@ export const BOUNDARY_RELATIONS: Readonly<Record<string, Prisma.ModelName>> = {
 export const FORBIDDEN_RELATIONS: ReadonlySet<string> = new Set([
   "sessions",
   "accounts",
+  "twoFactors",
+  "planLogs",
 ]);
 
 /**

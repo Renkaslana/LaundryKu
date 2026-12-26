@@ -1,27 +1,37 @@
 import {
-  CalendarDays,
-  ChartColumn,
   ChevronRight,
   Circle,
   CircleAlert,
-  CircleCheck,
+  Clock,
   HandCoins,
-  Inbox,
+  PackageCheck,
   Plus,
-  Wallet,
-  WashingMachine,
+  Tags,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Panel, type Task, TaskList } from "@/components/app/home-panel";
+import { HomeSearch } from "@/components/app/home-search";
+import { ORDER_COLUMNS } from "@/components/app/order-columns";
 import { PageHeader } from "@/components/app/page-header";
 import { RevenueChart } from "@/components/app/revenue-chart";
-import { Section } from "@/components/app/section";
+import { UserMenu } from "@/components/app/user-menu";
 import { Button } from "@/components/ui/button";
-import { StatCard } from "@/components/ui/stat-card";
-import { formatDate, formatQty, formatRupiah, UNIT_LABELS } from "@/lib/format";
-import { daysBetween, wibDay } from "@/lib/period";
+import { DataList } from "@/components/ui/data-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatStrip } from "@/components/ui/stat-strip";
+import {
+  formatLongDate,
+  formatQty,
+  formatRupiah,
+  UNIT_LABELS,
+} from "@/lib/format";
+import { NO_FILTERS, ordersHref } from "@/lib/order-list";
+import { STATUS_LABELS } from "@/lib/order-status";
+import { wibDay } from "@/lib/period";
 import { isReadOnlyStatus } from "@/lib/subscription";
+import { attention, QUEUE_SIZE, workQueue } from "@/server/home";
 import { currentSubscription } from "@/server/plan";
 import { getWaDevice, receivableSummary } from "@/server/queries";
 import { dashboard, openOrderCounts, ordersToday } from "@/server/reports";
@@ -29,13 +39,13 @@ import { requireTenantPage } from "@/server/tenant";
 
 export const metadata: Metadata = { title: "Beranda" };
 
-/** Nominal jutaan harus muat di setengah layar 360 px. */
-const LONG_AMOUNT = "max-sm:[&_.text-2xl]:text-lg";
+const STAGES = ["received", "washing", "ironing", "done"] as const;
 
-/** Dasbor (F9). Kasir melihat versi ringkas tanpa omzet (§6). */
+/** Dasbor (F9). Pemilik melihat uang dulu, kasir melihat pekerjaannya, tanpa omzet (§6). */
 export default async function HomePage() {
   const { db, user, laundryId } = await requireTenantPage("owner", "cashier");
   const isOwner = user.role === "owner";
+  const now = new Date();
   const [
     laundry,
     services,
@@ -44,24 +54,32 @@ export default async function HomePage() {
     receivable,
     subscription,
     device,
+    todo,
     stats,
+    queue,
   ] = await Promise.all([
     db.laundry.findUniqueOrThrow({ where: { id: laundryId } }),
     db.service.count({ where: { isActive: true } }),
     openOrderCounts(db),
-    ordersToday(db),
+    ordersToday(db, now),
     receivableSummary(db),
     currentSubscription(db),
     getWaDevice(db),
-    isOwner ? dashboard(db) : null,
+    attention(db, now),
+    isOwner ? dashboard(db, now) : null,
+    isOwner ? null : workQueue(db, now),
   ]);
   if (isOwner && !laundry.onboardedAt) redirect("/app/onboarding");
 
-  const checklist = [
+  const canCreate = services > 0 && !isReadOnlyStatus(subscription?.status);
+  const inProgress =
+    (open.received ?? 0) + (open.washing ?? 0) + (open.ironing ?? 0);
+
+  const setup = [
     {
       done: Boolean(laundry.address),
       label: "Lengkapi profil laundry",
-      href: "/app/settings",
+      href: "/app/settings/profile",
     },
     {
       done: services > 0,
@@ -71,205 +89,279 @@ export default async function HomePage() {
     {
       done: Boolean(laundry.qrisPath || laundry.bankAccountNumber),
       label: "Isi QRIS atau rekening",
-      href: "/app/settings",
-    },
-    {
-      done: device !== null,
-      label: "Hubungkan WhatsApp",
-      href: "/app/settings/whatsapp",
+      href: "/app/settings/payment",
     },
   ];
+  const unfinished = isOwner ? setup.filter((item) => !item.done) : [];
+
+  const tasks: Task[] = [];
+  if (device?.status === "disconnected") {
+    tasks.push({
+      icon: CircleAlert,
+      ink: "text-destructive",
+      title: "WhatsApp terputus",
+      text: `Pelanggan tidak menerima pesan otomatis.${isOwner ? "" : " Beri tahu pemilik."}`,
+      action: isOwner
+        ? {
+            href: "/app/settings/whatsapp",
+            label: "Hubungkan",
+            name: "Hubungkan WhatsApp lagi",
+          }
+        : undefined,
+    });
+  }
+  if (todo.late.count > 0) {
+    tasks.push({
+      icon: Clock,
+      ink: "text-destructive",
+      title: `${todo.late.count} order lewat estimasi`,
+      text: todo.late.text,
+      action: {
+        href: ordersHref({ ...NO_FILTERS, late: "1" }),
+        label: "Buka",
+        name: "Buka order yang lewat estimasi",
+      },
+    });
+  }
+  if (todo.waiting.count > 0) {
+    tasks.push({
+      icon: PackageCheck,
+      ink: "text-status-done",
+      title: `${todo.waiting.count} cucian menunggu diambil`,
+      text: todo.waiting.text,
+      action: {
+        href: ordersHref({ ...NO_FILTERS, status: "done" }),
+        label: "Lihat",
+        name: "Lihat cucian yang menunggu diambil",
+      },
+    });
+  }
+  if (receivable.count > 0) {
+    tasks.push({
+      icon: HandCoins,
+      ink: "text-payment-partial",
+      title: `${receivable.count} order belum lunas, ${formatRupiah(receivable.amount)}`,
+      text: todo.largest
+        ? `Terbesar: ${todo.largest.name} ${formatRupiah(todo.largest.amount)}`
+        : "",
+      action: {
+        href: "/app/payments/receivables",
+        label: "Tagih",
+        name: "Tagih order yang belum lunas",
+      },
+    });
+  }
+
+  const createButton = (
+    <Button asChild>
+      <Link href="/app/orders/create">
+        <Plus aria-hidden />
+        Order baru
+      </Link>
+    </Button>
+  );
+
+  const stages = (
+    <StatStrip
+      compact
+      label="Cucian per tahap"
+      items={STAGES.map((status) => ({
+        label: STATUS_LABELS[status],
+        value: open[status] ?? 0,
+        href: ordersHref({ ...NO_FILTERS, status }),
+      }))}
+    />
+  );
+  const todoPanel = (
+    <Panel title="Perlu ditangani">
+      {tasks.length > 0 ? (
+        <TaskList tasks={tasks} compact={!isOwner} />
+      ) : (
+        <p className="text-muted-foreground px-4 py-4 lg:px-5">
+          Semua cucian sesuai jadwal.
+        </p>
+      )}
+    </Panel>
+  );
 
   return (
     <>
       <PageHeader
-        title={laundry.name}
+        title="Beranda"
         description={
-          isOwner && subscription ? subscriptionText(subscription) : undefined
+          <>
+            {formatLongDate(now)}.{" "}
+            {today > 0 ? (
+              <Link
+                href={ordersHref({
+                  ...NO_FILTERS,
+                  status: "all",
+                  from: wibDay(now),
+                })}
+                className="text-primary-strong focus-visible:ring-ring/50 -my-2.5 inline-block rounded-sm py-2.5 font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]"
+              >
+                {today} order masuk hari ini
+              </Link>
+            ) : (
+              "Belum ada order masuk"
+            )}
+          </>
         }
         action={
-          services > 0 &&
-          !isReadOnlyStatus(subscription?.status) && (
-            <Button asChild>
-              <Link href="/app/orders/create">
-                <Plus aria-hidden />
-                Order baru
-              </Link>
-            </Button>
-          )
+          <>
+            {canCreate && <div className="max-md:hidden">{createButton}</div>}
+            <UserMenu
+              name={user.name}
+              role={isOwner ? "Pemilik" : "Kasir"}
+              variant="avatar"
+              className="md:hidden"
+            />
+          </>
         }
       />
-      {device?.status === "disconnected" && (
-        <div
-          role="alert"
-          className="border-destructive/30 bg-status-cancelled-soft mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4"
-        >
-          <CircleAlert
-            className="text-destructive size-5 shrink-0"
-            aria-hidden
-          />
-          <p className="min-w-0 flex-1 basis-56">
-            <span className="font-semibold">WhatsApp terputus.</span> Pelanggan
-            tidak menerima pesan otomatis.
-            {!isOwner && " Beri tahu pemilik."}
-          </p>
-          {isOwner && (
-            <Button asChild variant="outline">
-              <Link href="/app/settings/whatsapp">Hubungkan lagi</Link>
-            </Button>
-          )}
-        </div>
-      )}
-      {stats && (
-        <section
-          aria-label="Omzet"
-          className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4"
-        >
-          <StatCard
-            label="Omzet hari ini"
-            value={formatRupiah(stats.revenue.today)}
-            icon={Wallet}
-            tone="blue"
-            size="large"
-            href={`/app/reports?from=${stats.today}&to=${stats.today}`}
-            className="col-span-2 lg:col-span-1"
-          />
-          <StatCard
-            label="Minggu ini"
-            value={formatRupiah(stats.revenue.week)}
-            icon={CalendarDays}
-            tone="teal"
-            href={`/app/reports?from=${stats.week}&to=${stats.today}`}
-            className={LONG_AMOUNT}
-          />
-          <StatCard
-            label="Bulan ini"
-            value={formatRupiah(stats.revenue.month)}
-            icon={ChartColumn}
-            tone="violet"
-            href="/app/reports"
-            className={LONG_AMOUNT}
-          />
-        </section>
-      )}
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-        <StatCard
-          label="Masuk hari ini"
-          value={today}
-          icon={Inbox}
-          tone="blue"
-          href={`/app/orders?from=${wibDay(new Date())}`}
-        />
-        <StatCard
-          label="Diproses"
-          value={
-            (open.received ?? 0) + (open.washing ?? 0) + (open.ironing ?? 0)
-          }
-          icon={WashingMachine}
-          tone="violet"
-          href="/app/orders"
-        />
-        <StatCard
-          label="Siap diambil"
-          value={open.done ?? 0}
-          icon={CircleCheck}
-          tone="green"
-          href="/app/orders?status=done"
-        />
-        <StatCard
-          label={`Piutang, ${receivable.count} order`}
-          value={formatRupiah(receivable.amount)}
-          icon={HandCoins}
-          tone="amber"
-          href="/app/payments/receivables"
-          className={LONG_AMOUNT}
-        />
-      </div>
-      {stats && (
-        <div className="mb-6 grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-          <Section title="Omzet 30 hari terakhir">
-            <RevenueChart points={stats.chart} />
-          </Section>
-          <Section
-            title="Layanan terlaris"
-            description="30 hari terakhir, menurut nilai order"
+      <div className="space-y-3 md:space-y-4">
+        {unfinished.length > 0 && (
+          <Panel
+            title="Siapkan laundry Anda"
+            note={`${setup.length - unfinished.length} dari ${setup.length} langkah selesai`}
           >
-            {stats.topServices.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Belum ada order.</p>
-            ) : (
-              <ol className="space-y-4 tabular-nums">
-                {stats.topServices.map((service) => (
-                  <li key={service.id}>
-                    <span className="flex justify-between gap-3">
-                      <span className="min-w-0 font-medium break-words">
-                        {service.name}
-                      </span>
-                      <span className="shrink-0">
-                        {formatRupiah(service.amount)}
-                      </span>
-                    </span>
-                    <span className="text-muted-foreground text-sm">
-                      {formatQty(service.qty)} {UNIT_LABELS[service.unit]}
-                    </span>
-                    <span
-                      className="bg-primary mt-1 block h-2 rounded-r-[4px]"
-                      style={{
-                        width: `${(service.amount / (stats.topServices[0]!.amount || 1)) * 100}%`,
-                      }}
-                      aria-hidden
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Section>
-        </div>
-      )}
-      {isOwner && checklist.some((item) => !item.done) && (
-        <section aria-labelledby="checklist">
-          <h2 id="checklist" className="mb-3 font-semibold">
-            Siapkan laundry Anda
-          </h2>
-          <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
-            {checklist.map(({ done, label, href }) => (
-              <li key={label}>
-                <Link
-                  href={href}
-                  className="hover:bg-secondary flex min-h-14 items-center gap-3 px-4"
-                >
-                  {done ? (
-                    <CircleCheck className="text-success size-5" aria-hidden />
-                  ) : (
+            <ul className="divide-y">
+              {unfinished.map(({ label, href }) => (
+                <li key={label}>
+                  <Link
+                    href={href}
+                    className="hover:bg-secondary/70 focus-visible:ring-ring/50 flex min-h-13 items-center gap-3 px-4 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-inset lg:px-5"
+                  >
                     <Circle
-                      className="text-muted-foreground size-5"
+                      className="text-muted-foreground size-5 shrink-0"
                       aria-hidden
                     />
-                  )}
-                  <span className={done ? "text-muted-foreground" : ""}>
                     {label}
-                    {done && <span className="sr-only"> (selesai)</span>}
-                  </span>
-                  <ChevronRight
-                    className="text-muted-foreground ml-auto size-4"
-                    aria-hidden
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                    <ChevronRight
+                      className="text-muted-foreground ml-auto size-4 shrink-0"
+                      aria-hidden
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+
+        {stats ? (
+          <>
+            <StatStrip
+              label="Uang masuk"
+              items={[
+                {
+                  label: "Uang masuk hari ini",
+                  value: formatRupiah(stats.revenue.today),
+                  href: `/app/reports?from=${stats.today}&to=${stats.today}`,
+                  hero: true,
+                },
+                {
+                  label: "Minggu ini",
+                  value: formatRupiah(stats.revenue.week),
+                  href: `/app/reports?from=${stats.week}&to=${stats.today}`,
+                },
+                {
+                  label: "Bulan ini",
+                  value: formatRupiah(stats.revenue.month),
+                  href: "/app/reports",
+                },
+              ]}
+            />
+            {stages}
+            <div className="grid items-start gap-3 md:gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              {todoPanel}
+              <Panel
+                title="Layanan terlaris"
+                note="30 hari terakhir, menurut nilai order"
+              >
+                {stats.topServices.length === 0 ? (
+                  <p className="text-muted-foreground px-4 py-4 lg:px-5">
+                    Belum ada order.
+                  </p>
+                ) : (
+                  <ol className="divide-y tabular-nums">
+                    {stats.topServices.map((service) => (
+                      <li
+                        key={service.id}
+                        className="flex justify-between gap-3 px-4 py-3 lg:px-5"
+                      >
+                        <span className="min-w-0 break-words">
+                          {service.name}{" "}
+                          <span className="text-muted-foreground text-sm whitespace-nowrap">
+                            {formatQty(service.qty)} {UNIT_LABELS[service.unit]}
+                          </span>
+                        </span>
+                        <span className="shrink-0 font-semibold">
+                          {formatRupiah(service.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Panel>
+            </div>
+            <Panel title="Omzet 30 hari terakhir">
+              <div className="px-4 pt-4 pb-2 lg:px-5">
+                <RevenueChart points={stats.chart} />
+              </div>
+            </Panel>
+          </>
+        ) : (
+          <>
+            <HomeSearch />
+            {stages}
+            {todoPanel}
+            <section aria-labelledby="antrean" className="space-y-3 pt-2">
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <h2 id="antrean" className="font-bold">
+                  Kerjakan berikutnya
+                </h2>
+                {inProgress > QUEUE_SIZE && (
+                  <Button asChild variant="link" className="-mr-3">
+                    <Link href="/app/orders">Lihat semua {inProgress}</Link>
+                  </Button>
+                )}
+              </div>
+              <DataList
+                label="Kerjakan berikutnya"
+                columns={ORDER_COLUMNS}
+                rows={queue ?? []}
+                rowKey={(order) => order.id}
+                hrefFor={(order) => `/app/orders/${order.id}`}
+                empty={
+                  <EmptyState
+                    framed={false}
+                    title="Tidak ada cucian yang perlu dikerjakan"
+                    action={canCreate && createButton}
+                  >
+                    Order baru akan muncul di sini, estimasi terdekat paling
+                    atas.
+                  </EmptyState>
+                }
+              />
+            </section>
+            {/* Menu bawah kasir berisi Piutang, jadi Layanan dibuka dari sini. */}
+            <Link
+              href="/app/services"
+              className="bg-card shadow-card focus-visible:ring-ring/50 flex min-h-13 items-center gap-3 rounded-xl border px-4 font-semibold outline-none focus-visible:ring-[3px] md:hidden"
+            >
+              <Tags
+                className="text-muted-foreground size-5 shrink-0"
+                aria-hidden
+              />
+              Daftar layanan dan harga
+              <ChevronRight
+                className="text-muted-foreground ml-auto size-4 shrink-0"
+                aria-hidden
+              />
+            </Link>
+          </>
+        )}
+      </div>
     </>
   );
-}
-
-function subscriptionText({
-  status,
-  endsAt,
-  plan,
-}: NonNullable<Awaited<ReturnType<typeof currentSubscription>>>) {
-  const name = status === "trial" ? "Masa coba gratis" : `Paket ${plan.name}`;
-  const days = daysBetween(wibDay(new Date()), wibDay(endsAt));
-  if (days < 0) return `${name} berakhir ${formatDate(endsAt)}`;
-  return days === 0 ? `${name}, hari terakhir` : `${name}, ${days} hari lagi`;
 }

@@ -39,7 +39,7 @@ export function NotificationList({
   showOrder?: boolean;
 }) {
   return (
-    <ul className="divide-y border-y">
+    <ul className="divide-y border-y tabular-nums">
       {rows.map((row) => (
         <li key={row.id} className="flex items-center gap-3 py-3">
           <div className="min-w-0 flex-1">
@@ -53,7 +53,7 @@ export function NotificationList({
                   untuk{" "}
                   <Link
                     href={`/app/orders/${row.order.id}`}
-                    className="font-medium underline-offset-4 hover:underline"
+                    className="-my-3 inline-block py-3 font-semibold underline-offset-4 hover:underline"
                   >
                     {row.order.customerName} ({row.order.code})
                   </Link>
@@ -61,7 +61,7 @@ export function NotificationList({
               )}
             </p>
             <p className="text-muted-foreground text-sm break-words">
-              <span className={cn("font-medium", COLORS[row.status])}>
+              <span className={cn("font-semibold", COLORS[row.status])}>
                 {NOTIFICATION_LABELS[row.status]}
               </span>{" "}
               <span className="tabular-nums">{row.time}</span>
@@ -79,10 +79,14 @@ export function NotificationList({
   );
 }
 
-export function SendReceiptButton({ orderId }: { orderId: string }) {
-  return (
-    <SendButton action={() => sendReceipt(orderId)}>Kirim nota</SendButton>
-  );
+export function SendReceiptButton({
+  orderId,
+  label = "Kirim nota",
+}: {
+  orderId: string;
+  label?: string;
+}) {
+  return <SendButton action={() => sendReceipt(orderId)}>{label}</SendButton>;
 }
 
 function SendButton({

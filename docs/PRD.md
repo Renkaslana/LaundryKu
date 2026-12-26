@@ -4,7 +4,7 @@
 
 | Item | Keterangan |
 |---|---|
-| Versi dokumen | 1.2 (Next.js, pendekatan frontend-first) |
+| Versi dokumen | 1.4 (panel admin, verifikasi dua langkah, dan kabar WhatsApp tanpa Fonnte) |
 | Tanggal | 26 Desember 2026 |
 | Pemilik produk | M. Fahren Andrean Rangkuti (23215030) |
 | Anggota tim | Zaky Fawwaz Mubarok (23215031) |
@@ -182,8 +182,10 @@
 ### 7.1 Pendaftaran laundry (onboarding)
 ```
 Landing page → Daftar (nama laundry, nama pemilik, no. WA, email, password)
-→ Verifikasi email/WA → Trial 30 hari aktif
-→ Wizard setup: profil → layanan & harga → hubungkan WhatsApp (scan QR) → upload QRIS
+→ Verifikasi email → Trial 30 hari aktif, dihitung sejak verifikasi
+  (belum diverifikasi: nomor dan email boleh dipakai mendaftar lagi)
+→ Wizard setup: profil → layanan & harga → upload QRIS
+  (WhatsApp otomatis opsional, dipasang di Pengaturan)
 → Dasbor
 ```
 
@@ -195,6 +197,7 @@ Pelanggan datang
 → Simpan → nota (cetak/WA) → WA "Order diterima" terkirim otomatis
 → Status: Diterima → Dicuci → Disetrika → Selesai
 → Saat "Selesai": WA "Siap diambil + tagihan" terkirim otomatis
+  (tanpa Fonnte: tombol "Kabari" membuka WhatsApp dengan pesan terisi, kasir menekan kirim)
 → Pelanggan datang → catat pembayaran → status "Diambil"
 ```
 
@@ -338,7 +341,10 @@ Prioritas: **P0** = wajib MVP, **P1** = penting dan diusahakan masuk MVP, **P2**
 - Daftar laundry: status, paket, tanggal berakhir, jumlah order bulan ini
 - Konfirmasi/tolak bukti bayar langganan → otomatis memperpanjang masa aktif
 - Perpanjang/nonaktifkan manual, beri trial tambahan
-- Ringkasan: MRR (pendapatan bulanan berulang), jumlah laundry aktif, trial, churn
+- Ringkasan: yang perlu ditangani, uang masuk bulan ini, jumlah berlangganan, masa coba, habis, dan berhenti. Pendaftar yang belum verifikasi email tidak dihitung
+- Setiap aksi menunjukkan "sekarang → menjadi" sebelum disimpan; menonaktifkan wajib beralasan dan pemiliknya dikirimi email
+- Perubahan paket dikonfirmasi dan tercatat; minimal satu paket harus bisa dipilih
+- Verifikasi dua langkah (aplikasi autentikator + kode cadangan) untuk akun admin
 - Impersonate (login sebagai owner untuk bantuan teknis, tercatat di log), P1
 
 ### F13. PWA — P0
@@ -626,7 +632,10 @@ Index: `(laundry_id, status)`, `(laundry_id, created_at)`.
 **activity_logs**
 | id | laundry_id | user_id | action (mis. order.cancelled) | subject_type | subject_id | changes (jsonb) | created_at |
 
-**sessions, accounts, verifications**: tabel bawaan Better Auth.
+**plan_logs** (riwayat perubahan paket, tanpa laundry)
+| id | plan_id | user_id | changes (jsonb) | created_at |
+
+**sessions, accounts, verifications, two_factors**: tabel bawaan Better Auth.
 
 ### 13.3 Aturan data penting
 - Uang disimpan sebagai **integer rupiah** (`Int`/`BigInt` di Prisma) atau `Decimal(12,2)`; di TypeScript jangan hitung uang dengan `number` desimal. **Jangan pakai float.** Tipe `decimal(12,2)` di tabel atas berarti nominal rupiah.
@@ -646,6 +655,7 @@ Index: `(laundry_id, status)`, `(laundry_id, created_at)`.
 | `/harga` | Paket & harga (bisa section di landing) |
 | `/daftar` | Registrasi laundry |
 | `/masuk` | Login |
+| `/kode-masuk` | Kode verifikasi dua langkah |
 | `/lupa-password` | Reset password |
 | `/s/{token}` | Cek status cucian pelanggan |
 | `/syarat-ketentuan`, `/kebijakan-privasi` | Legal |
@@ -664,7 +674,10 @@ Index: `(laundry_id, status)`, `(laundry_id, created_at)`.
 | `/app/payments/receivables` | Piutang | owner, kasir |
 | `/app/reports` | Laporan & ekspor | owner |
 | `/app/staff` | Karyawan | owner |
-| `/app/settings` | Profil laundry, QRIS, nota | owner |
+| `/app/settings` | Daftar pengaturan (HP), langsung ke Profil di laptop | owner |
+| `/app/settings/profile` | Profil usaha | owner |
+| `/app/settings/payment` | QRIS & rekening | owner |
+| `/app/settings/receipt` | Nota | owner |
 | `/app/settings/whatsapp` | Hubungkan WA & template pesan | owner |
 | `/app/subscription` | Status & perpanjang langganan | owner |
 | `/app/onboarding` | Wizard setup awal | owner |
@@ -672,10 +685,11 @@ Index: `(laundry_id, status)`, `(laundry_id, created_at)`.
 ### 14.3 Admin LaundryKu — prefix `/admin`
 | URL | Halaman |
 |---|---|
-| `/admin` | Ringkasan (MRR, laundry aktif, trial, churn) |
+| `/admin` | Ringkasan dan yang perlu ditangani |
 | `/admin/laundries` | Daftar laundry & detail |
 | `/admin/subscription-payments` | Verifikasi bukti bayar |
-| `/admin/plans` | Kelola paket |
+| `/admin/plans` | Kelola paket dan riwayatnya |
+| `/admin/security` | Verifikasi dua langkah |
 
 ---
 
@@ -701,6 +715,7 @@ Variabel: `{nama} {laundry} {kode} {total} {sisa_tagihan} {estimasi} {link} {ala
 - Tidak mengirim ke pelanggan yang `wa_opt_out = true`.
 - Jika WA laundry terputus → banner peringatan di dasbor + email ke owner; link status tetap berfungsi.
 - Owner bisa menonaktifkan event tertentu.
+- Tanpa gateway, pesan dikirim sendiri: server menyiapkan teks dari template yang sama, tombol membuka `wa.me`, dan pengguna menekan kirim. Gambar tidak bisa dilampirkan lewat cara ini, jadi pesannya memuat tautan status. Pengiriman ini tidak tercatat di `notifications`.
 
 ---
 
@@ -732,31 +747,35 @@ Variabel: `{nama} {laundry} {kode} {total} {sisa_tagihan} {estimasi} {link} {ala
 
 ## 17. Desain UI/UX
 
-### 17.0 Arah Desain: Elegan, Smooth, Nyaman, User-Friendly
+Bagian ini diperbarui di versi 1.3 setelah redesign aplikasi pemilik dan kasir selesai. Rincian ukuran, komponen, dan perilakunya ada di [redesign/DESIGN_SYSTEM.md](redesign/DESIGN_SYSTEM.md); contoh hidupnya di `/style-guide`. Jika berbeda, dokumen itu yang berlaku.
+
+### 17.0 Arah Desain: Tenang, Cepat, Jelas
 
 | Kata kunci | Artinya di LaundryKu | Cara menerapkan |
 |---|---|---|
-| **Elegan** | Tampil premium tapi tidak ramai | Palet terbatas (1 warna utama + 1 aksen + netral), banyak ruang kosong, tipografi rapi, sudut membulat 12–16 px, bayangan lembut (bukan garis tebal), ikon garis tipis yang konsisten |
-| **Smooth** | Setiap perpindahan terasa halus | Transisi 150–250 ms dengan easing `ease-out`; skeleton loading, bukan layar kosong; navigasi Next.js tanpa reload + `loading.tsx`, transisi dengan Motion; angka & grafik muncul bertahap; di landing: GSAP + Lenis |
-| **Nyaman** | Enak dilihat lama oleh kasir seharian | Latar putih hangat/abu sangat muda, bukan putih menyilaukan; kontras teks cukup (WCAG AA); font dasar 16 px; tinggi baris 1,5; mode gelap (P1) |
-| **User-friendly** | Bisa dipakai tanpa pelatihan panjang | Maksimal 3 langkah untuk order baru; tombol besar (≥ 44 px) di jangkauan jempol; label bahasa sehari-hari; konfirmasi jelas ("Tersimpan ✓"); *undo* untuk aksi penting; empty state yang memberi arahan ("Belum ada order hari ini, buat order pertama") |
+| **Tenang** | Enak dilihat lama oleh kasir seharian | Latar abu kebiruan muda, kartu putih bergaris tepi tipis tanpa bayangan, menu samping biru tua, satu warna utama. Warna lain hanya untuk status |
+| **Menuntun** | Layar menunjukkan pekerjaan berikutnya | "Perlu ditangani" di Beranda, daftar order dibuka di pekerjaan yang masih berjalan, satu tombol utama per layar |
+| **Cepat** | Selesai dengan sedikit langkah | Order baru dalam satu layar, detail order di panel samping (laptop) atau satu halaman (HP), transisi paling lama 250 ms |
+| **User-friendly** | Bisa dipakai tanpa pelatihan panjang | Tombol minimal 44 px; label bahasa sehari-hari; konfirmasi sebelum aksi berisiko; keadaan kosong yang memberi arahan ("Belum ada order hari ini, buat order pertama") |
 
 **Aturan animasi:**
-- Aplikasi kasir: hanya *micro-interaction* (≤ 250 ms) yang memberi umpan balik, tidak pernah menghalangi input.
+- Aplikasi: hanya *micro-interaction* (≤ 250 ms, `transform` dan `opacity`) yang memberi umpan balik, tidak pernah menghalangi input.
 - Landing page: boleh cinematic, tetap ≤ 1 detik per animasi masuk dan tidak memblokir scroll.
 - Hormati `prefers-reduced-motion`.
 
-**Palet saran (elegan & bersih):**
+**Palet:**
 
-| Peran | Warna | Hex |
-|---|---|---|
-| Utama | Biru laut lembut | `#2563EB` |
-| Aksen | Toska | `#14B8A6` |
-| Gelap (teks) | Slate | `#0F172A` |
-| Teks sekunder | Abu | `#64748B` |
-| Latar | Putih hangat | `#F8FAFC` |
-| Kartu | Putih | `#FFFFFF` |
-| Sukses / Peringatan / Bahaya | Hijau / Kuning / Merah | `#16A34A` / `#F59E0B` / `#DC2626` |
+| Peran | Hex di aplikasi |
+|---|---|
+| Utama / utama tua | `#2563EB` / `#1D4ED8` |
+| Pilihan aktif | `#EAF1FF` |
+| Menu samping | `#14264F` |
+| Teks / teks pendukung | `#0F172A` / `#526077` |
+| Latar / kartu | `#F4F7FB` / `#FFFFFF` |
+| Garis / tepi isian | `#DCE4EF` / `#7F8EA3` |
+| Peringatan / bahaya | `#92400E` / `#B91C1C` |
+
+Panel admin dan halaman cek status memakai palet yang sama. Landing page dan halaman masuk memakai biru yang sama dengan latar dan sudutnya sendiri.
 
 **Tipografi:** *Plus Jakarta Sans* (judul & UI) dengan angka tabular untuk nominal Rupiah agar rata saat dibandingkan.
 
@@ -780,26 +799,29 @@ Variabel: `{nama} {laundry} {kode} {total} {sisa_tagihan} {estimasi} {link} {ala
 Format: WebP/AVIF untuk foto, SVG/Lottie untuk ilustrasi animasi; hindari video hero berat.
 
 ### 17.1 Prinsip
-- **Mobile-first, satu tangan:** tombol utama di bawah (bottom nav di HP), minimal 44 px.
-- **Cepat:** order baru maksimal 3 langkah; autocomplete pelanggan; keypad angka untuk berat.
-- **Jelas:** warna status konsisten.
+- **Mobile-first, satu tangan:** menu bawah di HP dengan tombol "Baru" di tengah, menu samping mulai 768 px, minimal 44 px.
+- **Cepat:** order baru dalam satu layar; autocomplete pelanggan; keypad angka untuk berat.
+- **Jelas:** warna status konsisten. Daftar tampil sebagai tabel di laptop dan kartu di HP.
 - **Bahasa sederhana:** "Tandai Selesai", bukan "Update Status".
 
-### 17.2 Warna status (saran)
+### 17.2 Warna status
+Status cucian selalu berupa badge dengan ikon dan teks.
+
 | Status | Warna |
 |---|---|
 | Diterima | Abu-abu |
 | Dicuci | Biru |
 | Disetrika | Ungu |
 | Selesai | Hijau |
-| Diambil | Hijau tua |
+| Diambil | Putih bergaris tepi |
 | Dibatalkan | Merah |
-| Belum bayar / DP / Lunas | Merah / Kuning / Hijau |
+
+Status bayar berupa teks, bukan badge, supaya tidak tertukar dengan status cucian: "Belum bayar" dan "DP, sisa Rp…" amber tebal, "Lunas" abu-abu. Order yang lewat estimasi ditandai teks merah, bukan status baru.
 
 ### 17.3 Identitas
-- Warna utama: biru segar (bersih, kepercayaan) + aksen toska/hijau.
-- Font: Plus Jakarta Sans / Inter.
-- Logo: wordmark "LaundryKu" + ikon tetes air/gelembung.
+- Warna utama: biru segar (bersih, kepercayaan) dengan biru tua sebagai pendamping.
+- Font: Plus Jakarta Sans.
+- Logo: wordmark "LaundryKu" + ikon gantungan baju.
 
 ### 17.4 Layar yang perlu dimockup (Figma)
 1. Login & daftar
@@ -824,7 +846,7 @@ Format: WebP/AVIF untuk foto, SVG/Lottie untuk ilustrasi animasi; hindari video 
 | Aspek | Penerapan |
 |---|---|
 | Isolasi tenant | `tenantDb()` terpusat + `laundryId` dari sesi + (P1) Postgres RLS + test otomatis |
-| Autentikasi | Hash password (bcrypt/argon2), rate limit login, session aman (HttpOnly, Secure, SameSite) |
+| Autentikasi | Hash password (bcrypt/argon2), rate limit login, session aman (HttpOnly, Secure, SameSite), verifikasi dua langkah untuk admin |
 | Otorisasi | `requireRole()` di setiap server action/route + middleware Next.js untuk rute `/app` & `/admin` |
 | Input | Validasi Zod di setiap server action; React escaping (anti-XSS, hindari `dangerouslySetInnerHTML`); Prisma parameterized query (anti-SQL injection); Server Actions dengan cek origin bawaan Next.js |
 | Link status | Token acak 12 karakter; data pelanggan disamarkan sebagian; rate limit akses |

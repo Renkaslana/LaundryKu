@@ -95,7 +95,10 @@ export function invalid(error: {
 }
 
 /** P2002: melanggar unique. P2025: baris tidak ada (atau milik laundry lain). */
-export function hasPrismaCode(error: unknown, code: "P2002" | "P2025") {
+export function hasPrismaCode(
+  error: unknown,
+  code: "P2002" | "P2003" | "P2025",
+) {
   return (
     typeof error === "object" &&
     error !== null &&

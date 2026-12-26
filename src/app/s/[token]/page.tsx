@@ -2,7 +2,7 @@ import { Check, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { PaymentLabel } from "@/components/app/payment-badge";
+import { PaymentText } from "@/components/app/payment-text";
 import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import type { OrderStatus } from "@/generated/prisma/enums";
@@ -37,25 +37,26 @@ export default async function StatusPage({ params }: PageProps<"/s/[token]">) {
   );
 
   return (
-    <div className="isolate overflow-x-clip">
-      <main className="mx-auto max-w-md space-y-4 px-4 py-6">
-        <header className="text-band-foreground before:bg-band relative flex items-center gap-3 pb-1 before:absolute before:-inset-x-[100vw] before:-top-6 before:-bottom-20 before:-z-10">
+    <div className="app-theme">
+      <header className="bg-card border-b">
+        <div className="mx-auto flex min-h-16 max-w-md items-center gap-3 px-4 py-3">
           {laundry.logoPath && (
             // eslint-disable-next-line @next/next/no-img-element -- sudah dikompres saat upload
             <img
               src={`/api/files/${laundry.logoPath}`}
               alt=""
-              className="size-12 shrink-0 rounded-lg bg-white object-contain p-1"
+              className="size-12 shrink-0 rounded-lg border object-contain p-1"
             />
           )}
           <div className="min-w-0">
             <p className="font-bold break-words">{laundry.name}</p>
-            <p className="text-band-muted text-sm tabular-nums">
+            <p className="text-muted-foreground text-sm tabular-nums">
               {order.code} · {order.customerName}
             </p>
           </div>
-        </header>
-
+        </div>
+      </header>
+      <main className="mx-auto max-w-md space-y-4 px-4 py-4 pb-8">
         <section className="bg-card shadow-card rounded-xl border p-5">
           <h1 className="text-2xl font-bold tracking-tight text-balance">
             {HEADLINES[order.status]}
@@ -121,7 +122,7 @@ export default async function StatusPage({ params }: PageProps<"/s/[token]">) {
         </section>
 
         <section className="bg-card shadow-card rounded-xl border p-5 tabular-nums">
-          <h2 className="mb-3 font-semibold">Rincian</h2>
+          <h2 className="mb-3 font-bold">Rincian</h2>
           <ul className="space-y-2">
             {order.items.map((item, i) => (
               <li key={i} className="flex justify-between gap-4">
@@ -142,7 +143,10 @@ export default async function StatusPage({ params }: PageProps<"/s/[token]">) {
               <>
                 {order.paid && <Row label="Sudah dibayar">{order.paid}</Row>}
                 <Row label="Pembayaran">
-                  <PaymentLabel status={order.paymentStatus} />
+                  <PaymentText
+                    status={order.paymentStatus}
+                    className="text-base"
+                  />
                 </Row>
               </>
             )}
@@ -151,7 +155,7 @@ export default async function StatusPage({ params }: PageProps<"/s/[token]">) {
 
         {order.remaining && (
           <section className="bg-card shadow-card rounded-xl border p-5">
-            <h2 className="font-semibold">
+            <h2 className="font-bold">
               {order.paid ? "Sisa tagihan" : "Tagihan"}{" "}
               <span className="tabular-nums">{order.remaining}</span>
             </h2>

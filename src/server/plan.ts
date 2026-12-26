@@ -1,6 +1,11 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
-import { effectiveStatus, type PlanFeature } from "@/lib/subscription";
+import type { PlanInput } from "@/lib/schemas";
+import {
+  effectiveStatus,
+  PLAN_FEATURES,
+  type PlanFeature,
+} from "@/lib/subscription";
 import type { tenantDb } from "./db";
 
 type Subscription = {
@@ -56,6 +61,26 @@ export function hasFeature(
   if (subscription.status === "trial") return true;
   if (!["active", "grace"].includes(subscription.status)) return false;
   return planHasFeature(subscription.plan.features, feature);
+}
+
+/** Isi paket dalam bentuk form admin. */
+export function planInput(plan: {
+  priceMonthly: Prisma.Decimal;
+  maxCashiers: number | null;
+  isActive: boolean;
+  features: Prisma.JsonValue;
+}): PlanInput {
+  return {
+    priceMonthly: plan.priceMonthly.toFixed(0),
+    maxCashiers: String(plan.maxCashiers ?? ""),
+    isActive: plan.isActive,
+    features: Object.fromEntries(
+      Object.keys(PLAN_FEATURES).map((key) => [
+        key,
+        planHasFeature(plan.features, key as PlanFeature),
+      ]),
+    ) as PlanInput["features"],
+  };
 }
 
 /** Batas kasir aktif; null berarti tidak terbatas. */

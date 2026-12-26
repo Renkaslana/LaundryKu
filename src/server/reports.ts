@@ -133,17 +133,24 @@ export async function listPayments(
   }));
 }
 
-/** Semua piutang saat ini, yang paling lama di atas. */
-export async function listReceivables(db: Db) {
+/** Piutang saat ini, yang paling lama di atas. Tanpa `page`: semuanya. */
+export async function listReceivables(
+  db: Db,
+  page: { skip?: number; take?: number } = {},
+) {
   const orders = await db.order.findMany({
     where: RECEIVABLE_WHERE,
     orderBy: { id: "asc" },
+    ...page,
     include: { customer: { select: { name: true, phone: true } } },
   });
   return orders.map((o) => ({
+    id: String(o.id),
     code: o.code,
     createdAt: o.createdAt,
     customer: o.customer.name,
+    /** Bentuk 628xx untuk tautan. */
+    waNumber: o.customer.phone,
     phone: formatPhone(o.customer.phone),
     status: o.status,
     total: Number(o.total),

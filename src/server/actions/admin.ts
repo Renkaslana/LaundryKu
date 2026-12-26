@@ -9,12 +9,13 @@ import {
   idSchema,
   planSchema,
   rejectPaymentSchema,
+  suspendSchema,
 } from "@/lib/schemas";
-import { effectiveStatus, renewedEnd } from "@/lib/subscription";
+import { extendedEnd, planChanges, renewedEnd } from "@/lib/subscription";
 import { notifyOwners, requireAdmin } from "../admin";
+import { planInput } from "../plan";
 import { invalid, runAction } from "../tenant";
 
-const DAY = 86_400_000;
 const PAYMENT_DONE = {
   ok: false,
   error: "Bukti ini sudah diproses. Muat ulang halaman.",
@@ -170,14 +171,7 @@ export async function extendSubscription(
     await db.$transaction(async (tx) => {
       await lockLaundry(tx, laundry.id);
       const current = await latest(tx, laundry.id);
-      const now = new Date();
-      const isOpen = ["trial", "active"].includes(
-        effectiveStatus(current, now),
-      );
-      const endsAt = new Date(
-        (isOpen ? current.endsAt : now).getTime() +
-          Number(parsed.data.days) * DAY,
-      );
+      const endsAt = extendedEnd(current, Number(parsed.data.days));
       await tx.subscription.update({
         where: { id: current.id },
         data: {
@@ -211,38 +205,83 @@ export async function extendSubscription(
 }
 
 /** Nonaktif: pemilik dan kasir tidak bisa membuka aplikasi, pesan WhatsApp berhenti. */
-export async function setLaundryActive(
+export async function suspendLaundry(
   id: string,
-  isActive: boolean,
+  input: unknown,
 ): Promise<ActionResult> {
   return runAction(async () => {
-    const { db, user } = await requireAdmin();
-    const laundryId = idSchema.safeParse(id);
-    if (!laundryId.success) return NOT_FOUND;
-    const next = isActive === true ? "active" : "suspended";
-    const changed = await db.$transaction(async (tx) => {
-      const { count } = await tx.laundry.updateMany({
-        where: { id: laundryId.data, deletedAt: null },
-        data: { status: next },
-      });
-      if (count === 0) return false;
-      await tx.activityLog.create({
-        data: {
-          laundryId: laundryId.data,
-          userId: user.id,
-          action:
-            next === "active"
-              ? "admin.laundry_activated"
-              : "admin.laundry_suspended",
-          subjectType: "laundry",
-          subjectId: laundryId.data,
-        },
-      });
-      return true;
-    });
-    if (!changed) return NOT_FOUND;
+    const { user } = await requireAdmin();
+    const parsed = suspendSchema.safeParse(input);
+    if (!parsed.success) return invalid(parsed.error);
+    const { note } = parsed.data;
+    const result = await setLaundryStatus(user.id, id, "suspended", note);
+    if (!result.ok) return result;
+    await notifyOwners(
+      result.laundryId,
+      "Akun LaundryKu dinonaktifkan",
+      `Akun laundry Anda kami nonaktifkan: ${note}\n\nData Anda tetap tersimpan. Hubungi admin LaundryKu untuk mengaktifkannya lagi.`,
+      "/akun-nonaktif",
+    );
     refresh();
     return { ok: true };
+  });
+}
+
+export async function activateLaundry(id: string): Promise<ActionResult> {
+  return runAction(async () => {
+    const { user } = await requireAdmin();
+    const result = await setLaundryStatus(user.id, id, "active");
+    if (!result.ok) return result;
+    await notifyOwners(
+      result.laundryId,
+      "Akun LaundryKu aktif lagi",
+      "Akun laundry Anda sudah kami aktifkan. Anda dan kasir bisa masuk seperti biasa.",
+      "/app",
+    );
+    refresh();
+    return { ok: true };
+  });
+}
+
+async function setLaundryStatus(
+  userId: bigint,
+  id: string,
+  status: "active" | "suspended",
+  note?: string,
+) {
+  const { db } = await requireAdmin();
+  const laundryId = idSchema.safeParse(id);
+  if (!laundryId.success) return NOT_FOUND;
+  return db.$transaction(async (tx) => {
+    // Syarat status: klik ganda tidak mencatat dan mengirim email dua kali.
+    const { count } = await tx.laundry.updateMany({
+      where: {
+        id: laundryId.data,
+        deletedAt: null,
+        status: status === "active" ? "suspended" : "active",
+      },
+      data: { status },
+    });
+    if (count === 0) {
+      return {
+        ok: false,
+        error: "Statusnya sudah berubah. Muat ulang halaman.",
+      } as const;
+    }
+    await tx.activityLog.create({
+      data: {
+        laundryId: laundryId.data,
+        userId,
+        action:
+          status === "active"
+            ? "admin.laundry_activated"
+            : "admin.laundry_suspended",
+        subjectType: "laundry",
+        subjectId: laundryId.data,
+        ...(note && { changes: { note } }),
+      },
+    });
+    return { ok: true, laundryId: laundryId.data } as const;
   });
 }
 
@@ -252,26 +291,44 @@ export async function updatePlan(
   input: unknown,
 ): Promise<ActionResult> {
   return runAction(async () => {
-    const { db } = await requireAdmin();
+    const { db, user } = await requireAdmin();
     const planId = idSchema.safeParse(id);
-    const plan = planId.success
-      ? await db.plan.findUnique({ where: { id: planId.data } })
-      : null;
-    if (!plan) return { ok: false, error: "Paket tidak ditemukan" };
     const parsed = planSchema.safeParse(input);
     if (!parsed.success) return invalid(parsed.error);
-    const { priceMonthly, maxCashiers, isActive, features } = parsed.data;
-    await db.plan.update({
-      where: { id: plan.id },
-      data: {
-        priceMonthly,
-        maxCashiers: maxCashiers === "" ? null : Number(maxCashiers),
-        isActive,
-        // Kunci lain (fitur yang belum dibuat) dipertahankan.
-        features: { ...(plan.features as object), ...features },
-      },
+    const { priceMonthly, isActive, features } = parsed.data;
+    const maxCashiers =
+      parsed.data.maxCashiers === "" ? null : Number(parsed.data.maxCashiers);
+    const result = await db.$transaction(async (tx): Promise<ActionResult> => {
+      // Semua paket dikunci: dua admin tidak bisa menutup paket terakhir bersamaan.
+      await tx.$queryRaw`SELECT 1 FROM plans ORDER BY id FOR UPDATE`;
+      const plans = await tx.plan.findMany();
+      const plan = plans.find((p) => planId.success && p.id === planId.data);
+      if (!plan) return { ok: false, error: "Paket tidak ditemukan" };
+      if (!isActive && !plans.some((p) => p.isActive && p.id !== plan.id)) {
+        return {
+          ok: false,
+          error:
+            "Minimal satu paket harus bisa dipilih, supaya laundry tetap bisa berlangganan.",
+        };
+      }
+      const changes = planChanges(planInput(plan), parsed.data);
+      if (Object.keys(changes).length === 0) return { ok: true };
+      await tx.plan.update({
+        where: { id: plan.id },
+        data: {
+          priceMonthly,
+          maxCashiers,
+          isActive,
+          // Kunci lain (fitur yang belum dibuat) dipertahankan.
+          features: { ...(plan.features as object), ...features },
+        },
+      });
+      await tx.planLog.create({
+        data: { planId: plan.id, userId: user.id, changes },
+      });
+      return { ok: true };
     });
-    refresh();
-    return { ok: true };
+    if (result.ok) refresh();
+    return result;
   });
 }

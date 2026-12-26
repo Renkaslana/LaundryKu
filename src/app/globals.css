@@ -4,7 +4,8 @@
 /* Mode gelap (P1) lewat class .dark, bukan otomatis mengikuti HP, karena paletnya belum ada. */
 @custom-variant dark (&:is(.dark *));
 
-/* Palet PRD §17.0. Nama token mengikuti shadcn/ui. */
+/* Palet PRD §17. Nama token mengikuti shadcn/ui. Nilai di sini berlaku untuk halaman depan dan
+   halaman masuk; aplikasi menimpanya lewat .app-theme di bawah. */
 :root {
   --radius: 0.875rem;
   --background: #f8fafc;
@@ -19,53 +20,60 @@
   --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
-  --accent: #f1f5f9; /* latar hover shadcn, bukan warna aksen brand */
+  --accent: #f1f5f9; /* latar hover shadcn */
   --accent-foreground: #0f172a;
-  --brand-accent: #14b8a6;
   --success: #16a34a;
-  --warning: #f59e0b;
   --destructive: #dc2626;
   /* Warna status cucian §17.2, digelapkan agar teksnya terbaca (WCAG AA). */
   --status-received: #475569;
-  --status-received-soft: #e9eef5;
+  --status-received-soft: #eef2f7;
   --status-washing: #1d4ed8;
-  --status-washing-soft: #dfeafe;
+  --status-washing-soft: #e3edff;
   --status-ironing: #7e22ce;
-  --status-ironing-soft: #f1e4fe;
+  --status-ironing-soft: #f3e8ff;
   --status-done: #166534;
   --status-done-soft: #dcf5e5;
-  --status-picked-up: #14532d;
+  --status-picked-up: #334155;
+  --status-picked-up-soft: #ffffff;
+  --status-picked-up-line: #b6c2d3;
   --status-cancelled: #b91c1c;
-  --status-cancelled-soft: #fde5e5;
+  --status-cancelled-soft: #fde8e8;
   --payment-partial: #92400e;
   --payment-partial-soft: #fdf0cf;
-  /* Rangka berwarna: menu samping dan pita di belakang judul halaman. */
-  --sidebar: #1e3a8a;
-  --band: #1d4ed8;
-  --band-foreground: #ffffff;
-  --band-muted: #dbeafe;
-  /* Nada kartu: `tone` untuk ikon, `soft` untuk gradien tipis, `ink` untuk teks di atasnya. */
-  --tone-blue: #2563eb;
-  --tone-blue-soft: #e3edff;
-  --tone-blue-ink: #1e40af;
-  --tone-teal: #0f766e;
-  --tone-teal-soft: #d8f5f0;
-  --tone-teal-ink: #115e59;
-  --tone-green: #15803d;
-  --tone-green-soft: #ddf5e5;
-  --tone-green-ink: #166534;
-  --tone-amber: #b45309;
-  --tone-amber-soft: #fdefcf;
-  --tone-amber-ink: #92400e;
-  --tone-violet: #7e22ce;
-  --tone-violet-soft: #f0e5ff;
-  --tone-violet-ink: #6b21a8;
-  --tone-rose: #dc2626;
-  --tone-rose-soft: #fde6e6;
-  --tone-rose-ink: #991b1b;
+  /* Menu samping dan bilah atas panel admin. */
+  --sidebar: #14264f;
+  --sidebar-foreground: #c3d0ea;
   --border: #dfe7f1;
   --input: #cbd5e1;
   --ring: #2563eb;
+  --button-border: var(--input);
+  --primary-strong: #1d4ed8;
+  --selected: #e3edff;
+  --radius-badge: 6px;
+  --shadow-card-value:
+    0 1px 2px rgb(15 23 42 / 0.05), 0 10px 24px -14px rgb(30 58 138 / 0.28);
+  --shadow-control-value: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-button-value: 0 6px 14px -8px var(--primary);
+}
+
+/* Tema aplikasi: layar pemilik dan kasir, panel admin, dan halaman status pelanggan
+   (docs/redesign/DESIGN_SYSTEM.md). Berlaku untuk seluruh dokumen selama ada elemen .app-theme di
+   halaman, supaya dialog dan menu yang dirender di <body> ikut. */
+:root:has(.app-theme) {
+  --radius: 0.625rem;
+  --background: #f4f7fb;
+  --secondary: #edf2f9;
+  --muted: #edf2f9;
+  --muted-foreground: #526077;
+  --accent: #edf2f9;
+  --destructive: #b91c1c;
+  --border: #dce4ef;
+  --input: #7f8ea3;
+  --button-border: #b6c2d3;
+  --selected: #eaf1ff;
+  --shadow-card-value: 0 0 #0000;
+  --shadow-control-value: 0 0 #0000;
+  --shadow-button-value: 0 0 #0000;
 }
 
 @theme inline {
@@ -74,8 +82,12 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 2px);
-  --shadow-card:
-    0 1px 2px rgb(15 23 42 / 0.05), 0 10px 24px -14px rgb(30 58 138 / 0.28);
+  --radius-tag: var(--radius-badge);
+  --shadow-card: var(--shadow-card-value);
+  --shadow-control: var(--shadow-control-value);
+  --shadow-button: var(--shadow-button-value);
+  --shadow-pop: 0 8px 24px -8px rgb(20 38 79 / 0.25);
+  --shadow-overlay: 0 24px 60px -20px rgb(20 38 79 / 0.45);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -90,15 +102,15 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-brand-accent: var(--brand-accent);
   --color-success: var(--success);
-  --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-status-received: var(--status-received);
   --color-status-washing: var(--status-washing);
   --color-status-ironing: var(--status-ironing);
   --color-status-done: var(--status-done);
   --color-status-picked-up: var(--status-picked-up);
+  --color-status-picked-up-soft: var(--status-picked-up-soft);
+  --color-status-picked-up-line: var(--status-picked-up-line);
   --color-status-cancelled: var(--status-cancelled);
   --color-payment-partial: var(--payment-partial);
   --color-status-received-soft: var(--status-received-soft);
@@ -108,30 +120,13 @@
   --color-status-cancelled-soft: var(--status-cancelled-soft);
   --color-payment-partial-soft: var(--payment-partial-soft);
   --color-sidebar: var(--sidebar);
-  --color-band: var(--band);
-  --color-band-foreground: var(--band-foreground);
-  --color-band-muted: var(--band-muted);
-  --color-tone-blue: var(--tone-blue);
-  --color-tone-blue-soft: var(--tone-blue-soft);
-  --color-tone-blue-ink: var(--tone-blue-ink);
-  --color-tone-teal: var(--tone-teal);
-  --color-tone-teal-soft: var(--tone-teal-soft);
-  --color-tone-teal-ink: var(--tone-teal-ink);
-  --color-tone-green: var(--tone-green);
-  --color-tone-green-soft: var(--tone-green-soft);
-  --color-tone-green-ink: var(--tone-green-ink);
-  --color-tone-amber: var(--tone-amber);
-  --color-tone-amber-soft: var(--tone-amber-soft);
-  --color-tone-amber-ink: var(--tone-amber-ink);
-  --color-tone-violet: var(--tone-violet);
-  --color-tone-violet-soft: var(--tone-violet-soft);
-  --color-tone-violet-ink: var(--tone-violet-ink);
-  --color-tone-rose: var(--tone-rose);
-  --color-tone-rose-soft: var(--tone-rose-soft);
-  --color-tone-rose-ink: var(--tone-rose-ink);
+  --color-sidebar-foreground: var(--sidebar-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-button-border: var(--button-border);
+  --color-primary-strong: var(--primary-strong);
+  --color-selected: var(--selected);
 }
 
 @layer base {
@@ -141,37 +136,19 @@
   body {
     @apply bg-background text-foreground;
   }
-}
-
-/* Tombol di atas pita biru: warnanya dibalik supaya tetap terlihat. Sengaja di luar @layer,
-   karena harus menang atas kelas warna di button.tsx. */
-.band [data-slot="button"] {
-  --tw-ring-color: rgb(255 255 255 / 60%);
-}
-.band [data-slot="button"][data-variant="default"] {
-  background-color: #fff;
-  color: var(--primary);
-  box-shadow: none;
-
-  &:hover {
-    background-color: var(--band-muted);
-  }
-  &:focus-visible {
-    box-shadow: 0 0 0 3px rgb(255 255 255 / 60%);
+  /* Edge menambah ikon mata sendiri di sebelah tombol milik kita. */
+  input::-ms-reveal {
+    display: none;
   }
 }
-.band
-  [data-slot="button"]:is([data-variant="outline"], [data-variant="ghost"]) {
-  color: #fff;
 
-  &:hover {
-    background-color: rgb(255 255 255 / 20%);
-  }
+/* Hijau bawaan Sonner terlalu muda di atas latarnya. */
+:root:has(.app-theme) [data-sonner-toaster][data-sonner-theme="light"] {
+  --success-text: var(--status-done);
 }
-.band [data-slot="button"][data-variant="outline"] {
-  border-color: rgb(255 255 255 / 45%);
-
-  &:not(:hover) {
-    background-color: rgb(255 255 255 / 10%);
+/* HP: di bawah bilah atas, supaya judul dan tombol kembali tidak tertutup. */
+@media (width < 48rem) {
+  :root:has(.app-theme) [data-sonner-toaster][data-y-position="top"] {
+    top: 4.5rem;
   }
 }

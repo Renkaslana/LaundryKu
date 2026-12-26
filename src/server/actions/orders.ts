@@ -25,6 +25,7 @@ import {
   runOrderAction,
   TX_OPTIONS,
 } from "../orders";
+import type { tenantDb } from "../db";
 import { customerSearch } from "../queries";
 import { enqueueMessages } from "../queue";
 import { createMessages } from "../services/whatsapp/messages";
@@ -286,19 +287,33 @@ export async function cancelOrder(
 
 export type CustomerOption = { id: string; name: string; phone: string };
 
-/** Autocomplete pelanggan di form order. */
+/** Autocomplete pelanggan di form order. Tanpa kata kunci: 3 pelanggan yang terakhir order. */
 export async function searchCustomers(
   query: string,
 ): Promise<CustomerOption[]> {
   const { db } = await requireTenantRead("owner", "cashier");
-  const customers = await db.customer.findMany({
-    where: customerSearch(String(query).trim().slice(0, 100)),
-    orderBy: [{ name: "asc" }, { id: "asc" }],
-    take: 6,
-  });
+  const text = String(query).trim().slice(0, 100);
+  const customers = text
+    ? await db.customer.findMany({
+        where: customerSearch(text),
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        take: 6,
+      })
+    : await recentCustomers(db);
   return customers.map((c) => ({
     id: String(c.id),
     name: c.name,
     phone: formatPhone(c.phone),
   }));
+}
+
+async function recentCustomers(db: ReturnType<typeof tenantDb>) {
+  const orders = await db.order.findMany({
+    where: { deletedAt: null },
+    orderBy: { id: "desc" },
+    take: 20,
+    select: { customer: true },
+  });
+  const seen = new Map(orders.map((o) => [o.customer.id, o.customer]));
+  return [...seen.values()].slice(0, 3);
 }

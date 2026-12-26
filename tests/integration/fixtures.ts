@@ -21,6 +21,7 @@ export async function createLaundry(slug: string, planId: bigint) {
       laundryId,
       name: `Owner ${slug}`,
       email: `owner-${slug}@example.test`,
+      emailVerified: true,
       role: "owner",
     },
   });

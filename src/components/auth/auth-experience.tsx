@@ -80,7 +80,7 @@ export function AuthExperience({
       <div ref={top} className="scroll-mt-4">
         <nav
           aria-label="Akun"
-          className="bg-tone-blue-soft relative mx-auto mb-7 grid max-w-sm grid-cols-2 rounded-full p-1"
+          className="bg-selected relative mx-auto mb-7 grid max-w-sm grid-cols-2 rounded-full p-1"
         >
           <m.span
             aria-hidden

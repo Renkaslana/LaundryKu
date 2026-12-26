@@ -2,12 +2,14 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { cache } from "react";
 import type { UserRole } from "@/generated/prisma/enums";
 import { normalizePhone } from "@/lib/phone";
 import { sendEmail } from "./email";
 import { prisma } from "./prisma";
+import { startTrial } from "./trial";
 
 export const auth = betterAuth({
   appName: "LaundryKu",
@@ -28,6 +30,7 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
+    afterEmailVerification: ({ id }) => startTrial(BigInt(id)),
     sendVerificationEmail: ({ user, url }) =>
       sendEmail({
         to: user.email,
@@ -75,7 +78,11 @@ export const auth = betterAuth({
   rateLimit: {
     customRules: { "/sign-in/email": { window: 60, max: 5 } },
   },
-  plugins: [nextCookies()], // harus plugin terakhir
+  plugins: [
+    // Aplikasi autentikator untuk akun admin; dipasang dari /admin/security.
+    twoFactor({ issuer: "LaundryKu" }),
+    nextCookies(), // harus plugin terakhir
+  ],
 });
 
 export class AuthError extends Error {

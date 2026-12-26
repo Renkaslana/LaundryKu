@@ -45,7 +45,12 @@ export async function sendSubscriptionReminders(now = new Date()) {
         gte: new Date(now.getTime() - DAY),
         lt: new Date(now.getTime() + 9 * DAY),
       },
-      laundry: { deletedAt: null, status: "active" },
+      laundry: {
+        deletedAt: null,
+        status: "active",
+        // Email yang belum diverifikasi bisa jadi milik orang lain.
+        users: { some: { role: "owner", isActive: true, emailVerified: true } },
+      },
     },
     include: {
       laundry: {
@@ -53,7 +58,7 @@ export async function sendSubscriptionReminders(now = new Date()) {
           name: true,
           phone: true,
           users: {
-            where: { role: "owner", isActive: true },
+            where: { role: "owner", isActive: true, emailVerified: true },
             select: { name: true, email: true, phone: true },
           },
         },

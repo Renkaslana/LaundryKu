@@ -1,9 +1,6 @@
 import { cn } from "@/lib/utils";
-import { type Tone, TONES } from "./tone";
 
-const ORDER: Tone[] = ["blue", "teal", "violet", "amber", "green", "rose"];
-
-/** Inisial berwarna. Warnanya tetap untuk nama yang sama. */
+/** Inisial nama. Satu warna untuk semua, supaya tidak lebih menonjol dari datanya. */
 export function Avatar({
   name,
   className,
@@ -16,18 +13,11 @@ export function Avatar({
     .map((word) => Array.from(word ?? "")[0] ?? "")
     .join("")
     .toUpperCase();
-  const hash = Array.from(name).reduce(
-    (sum, char) => sum + char.codePointAt(0)!,
-    0,
-  );
-  const tone = TONES[ORDER[hash % ORDER.length]!];
   return (
     <span
       aria-hidden
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-        tone.soft,
-        tone.ink,
+        "bg-selected text-primary-strong flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold",
         className,
       )}
     >

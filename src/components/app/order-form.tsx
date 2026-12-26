@@ -1,23 +1,25 @@
 "use client";
 
-import { Search, UserPlus, X } from "lucide-react";
+import { Plus, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  type KeyboardEvent,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
+import { MoneyInput } from "@/components/ui/money-input";
+import { QtyInput } from "@/components/ui/qty-input";
+import { SearchInput } from "@/components/ui/search-input";
+import { Segmented } from "@/components/ui/segmented";
 import { Textarea } from "@/components/ui/textarea";
 import type { ServiceUnit } from "@/generated/prisma/enums";
-import {
-  formatDuration,
-  formatQty,
-  formatRupiah,
-  UNIT_LABELS,
-} from "@/lib/format";
+import { formatQty, formatRupiah, UNIT_LABELS } from "@/lib/format";
 import {
   allowsFraction,
   billableQty,
@@ -26,7 +28,9 @@ import {
   parseDiscount,
   toHundredths,
 } from "@/lib/order-calc";
+import { estimateText } from "@/lib/order-timing";
 import { orderSchema } from "@/lib/schemas";
+import { cn } from "@/lib/utils";
 import {
   createOrder,
   type CustomerOption,
@@ -34,7 +38,9 @@ import {
   updateOrder,
 } from "@/server/actions/orders";
 import { CustomerDialog } from "./customer-form";
+import { QTY_PATTERN } from "@/lib/qty";
 import { callAction } from "./form";
+import { useUnsaved } from "./unsaved";
 
 export type OrderService = {
   id: string;
@@ -54,12 +60,11 @@ export type OrderFormValues = {
   notes: string;
 };
 
-const QTY_PATTERN = /^\d{1,4}([.,]\d{1,2})?$/;
-
 export function OrderForm({
   orderId,
   services,
   weightRounding,
+  startAt,
   initial,
 }: {
   /** undefined = order baru */
@@ -67,17 +72,32 @@ export function OrderForm({
   services: OrderService[];
   /** Perseratus kg. */
   weightRounding: number;
+  /** Waktu order masuk (ms), untuk menghitung estimasi selesai. */
+  startAt: number;
   initial: OrderFormValues;
 }) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
+  const [withDiscount, setWithDiscount] = useState(
+    initial.discountValue !== "",
+  );
+  const [withNotes, setWithNotes] = useState(initial.notes !== "");
 
   function update(patch: Partial<OrderFormValues>) {
     setValues((current) => ({ ...current, ...patch }));
     setErrors({});
   }
+
+  // Bandingkan isinya: mengetik lalu menghapus lagi bukan perubahan.
+  const snapshot = ({ customer, quantities, ...rest }: OrderFormValues) =>
+    JSON.stringify([
+      customer?.id,
+      services.map((s) => quantities[s.id]?.trim() ?? ""),
+      rest,
+    ]);
+  useUnsaved(snapshot(values) !== snapshot(initial));
 
   const filled = services.filter((s) => values.quantities[s.id]?.trim());
   const lines = filled.flatMap((service) => {
@@ -112,7 +132,8 @@ export function OrderForm({
     );
   }
 
-  function submit() {
+  /** `payNow` membuka pembayaran setelah order baru tersimpan. */
+  function submit(payNow: boolean) {
     const parsed = orderSchema.safeParse({
       customerId: values.customer?.id ?? "",
       items: filled.map((s) => ({
@@ -139,8 +160,7 @@ export function OrderForm({
       );
       if (result.ok) {
         toast.success(orderId ? "Perubahan tersimpan" : "Order tersimpan");
-        // Order baru langsung ditawari bayar sekarang, DP, atau nanti (§7.2).
-        router.replace(`/app/orders/${result.id}${orderId ? "" : "?bayar=1"}`);
+        router.replace(`/app/orders/${result.id}${payNow ? "?bayar=1" : ""}`);
         return;
       }
       const entries = Object.entries(result.fieldErrors ?? {});
@@ -155,129 +175,277 @@ export function OrderForm({
     });
   }
 
+  const shownLines = lines.map(({ service, qty }, index) => ({
+    service,
+    billed: billableQty(qty, service, weightRounding),
+    subtotal: summary.items[index]!.subtotal,
+  }));
+
   return (
     <form
       noValidate
-      className="space-y-6"
+      // HP: panel total menempel di dasar layar, jadi jarak bawah <main> ditiadakan.
+      className="gap-4 max-lg:flex max-lg:grow max-lg:flex-col max-md:-mb-28 md:max-lg:-mb-12 lg:grid lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_22.5rem]"
       onSubmit={(e) => {
+        // Form di dialog pelanggan juga sampai ke sini lewat pohon React.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        submit();
+        submit(!orderId);
       }}
+      onKeyDown={focusNextOnEnter}
     >
-      <Section title="Pelanggan" error={errors.customerId}>
-        <CustomerPicker
-          value={values.customer}
-          onChange={(customer) => update({ customer })}
-        />
-      </Section>
-
-      <Section title="Layanan" error={errors.items}>
-        <ul className="divide-y rounded-lg border">
-          {services.map((service) => (
-            <ServiceLine
-              key={service.id}
-              service={service}
-              value={values.quantities[service.id] ?? ""}
-              error={errors[`qty.${service.id}`]}
-              weightRounding={weightRounding}
-              onChange={(qty) =>
-                update({
-                  quantities: { ...values.quantities, [service.id]: qty },
-                })
-              }
-            />
-          ))}
-        </ul>
-      </Section>
-
-      <Section title="Diskon dan catatan" error={errors.discountValue}>
-        <div className="grid grid-cols-[8.5rem_1fr] gap-3">
-          <NativeSelect
-            aria-label="Jenis diskon"
-            value={values.discountType}
-            onChange={(e) =>
-              update({
-                discountType: e.target.value as "amount" | "percent",
-                discountValue: "",
-              })
-            }
-          >
-            <NativeSelectOption value="amount">Rupiah</NativeSelectOption>
-            <NativeSelectOption value="percent">Persen</NativeSelectOption>
-          </NativeSelect>
-          <Input
-            aria-label="Nilai diskon"
-            aria-invalid={Boolean(errors.discountValue)}
-            inputMode={values.discountType === "amount" ? "numeric" : "decimal"}
-            placeholder={
-              values.discountType === "amount" ? "Tanpa diskon" : "Contoh: 10"
-            }
-            value={values.discountValue}
-            onChange={(e) => update({ discountValue: e.target.value })}
+      <div className="space-y-4">
+        <section
+          aria-label="Pelanggan"
+          data-error={errors.customerId ? "" : undefined}
+          className="bg-card rounded-xl border p-4"
+        >
+          <CustomerPicker
+            value={values.customer}
+            onChange={(customer) => update({ customer })}
           />
-        </div>
-        <Textarea
-          aria-label="Catatan"
-          rows={2}
-          maxLength={500}
-          placeholder="Catatan, misalnya: luntur, pisahkan"
-          value={values.notes}
-          onChange={(e) => update({ notes: e.target.value })}
-        />
-      </Section>
+          <ErrorText>{errors.customerId}</ErrorText>
+        </section>
 
-      {/* Di atas menu bawah pada HP, supaya total selalu terlihat. */}
-      <div className="bg-card sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-4 rounded-xl border p-4 shadow-lg md:bottom-4">
-        <div className="min-w-0" aria-live="polite">
-          <p className="text-xl font-bold tabular-nums">
-            {formatRupiah(Math.max(0, summary.total))}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            {summary.discount > 0
-              ? `Diskon ${formatRupiah(summary.discount)}`
-              : duration > 0
-                ? `Selesai dalam ${formatDuration(duration)}`
-                : "Isi jumlah layanan"}
-          </p>
-        </div>
-        <Button type="submit" size="lg" disabled={pending}>
-          {pending
-            ? "Menyimpan…"
-            : orderId
-              ? "Simpan perubahan"
-              : "Simpan order"}
-        </Button>
+        <section
+          aria-labelledby="judul-layanan"
+          data-error={errors.items ? "" : undefined}
+          className="bg-card overflow-hidden rounded-xl border"
+        >
+          <h2
+            id="judul-layanan"
+            className="border-b px-4 py-3 font-bold max-md:sr-only"
+          >
+            Layanan
+          </h2>
+          {errors.items && (
+            <div className="px-4 pb-3">
+              <ErrorText>{errors.items}</ErrorText>
+            </div>
+          )}
+          <ul className="divide-y">
+            {services.map((service) => (
+              <ServiceLine
+                key={service.id}
+                service={service}
+                value={values.quantities[service.id] ?? ""}
+                error={errors[`qty.${service.id}`]}
+                weightRounding={weightRounding}
+                onChange={(qty) =>
+                  update({
+                    quantities: { ...values.quantities, [service.id]: qty },
+                  })
+                }
+              />
+            ))}
+          </ul>
+        </section>
       </div>
+
+      {/* Laptop: ringkasan di kanan. HP: isinya ikut alur form, hanya totalnya yang menempel. */}
+      <aside
+        aria-label="Ringkasan"
+        className="lg:bg-card max-lg:contents lg:sticky lg:top-7 lg:rounded-xl lg:border"
+      >
+        <div className="space-y-3 lg:p-5 lg:pb-4">
+          <h2 className="font-bold max-lg:hidden">Ringkasan</h2>
+          {shownLines.length > 0 ? (
+            <ul className="space-y-3 max-lg:hidden">
+              {shownLines.map(({ service, billed, subtotal }) => (
+                <li
+                  key={service.id}
+                  className="flex justify-between gap-4 tabular-nums"
+                >
+                  <div className="min-w-0">
+                    <p className="break-words">{service.name}</p>
+                    <p className="text-muted-foreground text-sm">
+                      {formatQty(fromHundredths(billed))}{" "}
+                      {UNIT_LABELS[service.unit]} ×{" "}
+                      {formatRupiah(service.price)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 font-semibold">
+                    {formatRupiah(subtotal)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground text-sm max-lg:hidden">
+              Pilih layanan di sebelah kiri.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-x-2 lg:flex-col lg:items-start">
+            {!withDiscount && (
+              <AddButton onClick={() => setWithDiscount(true)}>
+                Diskon
+              </AddButton>
+            )}
+            {!withNotes && (
+              <AddButton onClick={() => setWithNotes(true)}>Catatan</AddButton>
+            )}
+          </div>
+          {withDiscount && (
+            <div
+              className="bg-card space-y-2 rounded-xl max-lg:border max-lg:p-4"
+              data-error={errors.discountValue ? "" : undefined}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold">Diskon</p>
+                <button
+                  type="button"
+                  className="text-primary-strong -my-2 min-h-11 text-sm font-semibold underline-offset-4 hover:underline"
+                  onClick={() => {
+                    setWithDiscount(false);
+                    update({ discountValue: "" });
+                  }}
+                >
+                  Hapus
+                </button>
+              </div>
+              <Segmented
+                label="Jenis diskon"
+                value={values.discountType}
+                onValueChange={(discountType) =>
+                  update({ discountType, discountValue: "" })
+                }
+                options={DISCOUNT_TYPES}
+              />
+              {values.discountType === "amount" ? (
+                <MoneyInput
+                  key="amount"
+                  autoFocus={!initial.discountValue}
+                  aria-label="Nilai diskon, rupiah"
+                  aria-invalid={Boolean(errors.discountValue)}
+                  value={values.discountValue}
+                  onValueChange={(discountValue) => update({ discountValue })}
+                />
+              ) : (
+                <Input
+                  key="percent"
+                  autoFocus
+                  aria-label="Nilai diskon, persen"
+                  aria-invalid={Boolean(errors.discountValue)}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="Contoh: 10"
+                  value={values.discountValue}
+                  onChange={(e) => update({ discountValue: e.target.value })}
+                />
+              )}
+              <ErrorText>{errors.discountValue}</ErrorText>
+            </div>
+          )}
+          {withNotes && (
+            <label className="bg-card block space-y-2 rounded-xl max-lg:border max-lg:p-4">
+              <span className="block text-sm font-semibold">Catatan</span>
+              <Textarea
+                autoFocus={!initial.notes}
+                rows={2}
+                maxLength={500}
+                placeholder="Misalnya: luntur, pisahkan"
+                value={values.notes}
+                onChange={(e) => update({ notes: e.target.value })}
+              />
+            </label>
+          )}
+        </div>
+
+        <div className="max-lg:bg-card space-y-3 border-t max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:mt-auto max-lg:p-4 max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] max-md:-mx-4 md:max-lg:-mx-6 lg:p-5">
+          <div className="flex items-end justify-between gap-4 lg:items-baseline">
+            <p className="text-muted-foreground min-w-0 text-sm lg:hidden">
+              {duration > 0
+                ? estimateText(startAt, duration)
+                : "Pilih layanan dulu"}
+            </p>
+            <p className="font-bold max-lg:sr-only">Total</p>
+            <p
+              aria-live="polite"
+              className="shrink-0 text-2xl leading-none font-bold tracking-tight tabular-nums"
+            >
+              {formatRupiah(Math.max(0, summary.total))}
+            </p>
+          </div>
+          {summary.discount > 0 && (
+            <p className="text-muted-foreground text-sm tabular-nums">
+              Sudah dipotong diskon {formatRupiah(summary.discount)}
+            </p>
+          )}
+          {duration > 0 && (
+            <p className="text-muted-foreground text-sm max-lg:hidden">
+              {estimateText(startAt, duration)}
+            </p>
+          )}
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
+            {pending
+              ? "Menyimpan…"
+              : orderId
+                ? "Simpan perubahan"
+                : "Simpan dan terima bayaran"}
+          </Button>
+          {!orderId && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={pending}
+              onClick={() => submit(false)}
+            >
+              Simpan, bayar nanti
+            </Button>
+          )}
+        </div>
+      </aside>
     </form>
   );
 }
 
-function Section({
-  title,
-  error,
+const DISCOUNT_TYPES = [
+  { value: "amount", label: "Rupiah" },
+  { value: "percent", label: "Persen" },
+] as const;
+
+function AddButton({
+  onClick,
   children,
 }: {
-  title: string;
-  error?: string;
-  children: React.ReactNode;
+  onClick: () => void;
+  children: string;
 }) {
   return (
-    <section
-      aria-label={title}
-      data-error={error ? "" : undefined}
-      className="bg-card shadow-card space-y-3 rounded-xl border p-4 sm:p-6"
+    <Button
+      type="button"
+      variant="ghost"
+      className="text-primary-strong px-2 lg:-ml-2"
+      onClick={onClick}
     >
-      <h2 className="font-semibold">{title}</h2>
+      <Plus aria-hidden />
       {children}
-      <ErrorText>{error}</ErrorText>
-    </section>
+    </Button>
   );
+}
+
+/**
+ * Enter pindah ke isian berikutnya. Bawaan browser akan langsung menyimpan order, padahal
+ * menyimpan juga mengirim WhatsApp ke pelanggan.
+ */
+function focusNextOnEnter(event: KeyboardEvent<HTMLFormElement>) {
+  const { target, currentTarget: form } = event;
+  if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+  if (!(target instanceof HTMLInputElement) || !form.contains(target)) return;
+  event.preventDefault();
+  const fields = [
+    ...form.querySelectorAll<HTMLElement>(
+      "input, select, textarea, button[type=submit]",
+    ),
+  ];
+  fields[fields.indexOf(target) + 1]?.focus();
 }
 
 function ErrorText({ children }: { children?: string }) {
   if (!children) return null;
   return (
-    <p role="alert" className="text-destructive text-sm">
+    <p role="alert" className="text-destructive mt-2 text-sm">
       {children}
     </p>
   );
@@ -306,40 +474,58 @@ function ServiceLine({
     weightRounding,
   ).items;
 
+  // Kg diketik, jadi isian dibuka kosong. Satuan lain langsung 1.
+  const byWeight = allowsFraction(service.unit);
+  const [opened, setOpened] = useState(false);
+  const chosen = value !== "" || opened;
+
   return (
-    <li className="p-3" data-error={error ? "" : undefined}>
+    <li
+      className={cn("px-4 py-3", chosen && "bg-selected")}
+      data-error={error ? "" : undefined}
+    >
       <div className="flex items-center gap-3">
-        <label htmlFor={`qty-${service.id}`} className="min-w-0 flex-1">
-          <span className="block font-medium break-words">{service.name}</span>
-          <span className="text-muted-foreground block text-sm tabular-nums">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold break-words">{service.name}</p>
+          <p className="text-muted-foreground text-sm tabular-nums">
             {formatRupiah(service.price)}/{unit}
-          </span>
-        </label>
-        <div className="relative w-32 shrink-0">
-          <Input
-            id={`qty-${service.id}`}
-            className="pr-17 text-right tabular-nums"
-            inputMode={allowsFraction(service.unit) ? "decimal" : "numeric"}
-            autoComplete="off"
-            placeholder="0"
+          </p>
+        </div>
+        {line && (
+          <p className="font-semibold tabular-nums max-md:hidden lg:max-xl:hidden">
+            {formatRupiah(line.subtotal)}
+          </p>
+        )}
+        {chosen ? (
+          <QtyInput
+            label={service.name}
+            unit={unit}
+            decimal={byWeight}
+            step={byWeight ? weightRounding : 100}
+            autoFocus={opened}
             aria-invalid={Boolean(error)}
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onValueChange={onChange}
           />
-          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-2 flex items-center text-sm">
-            {unit}
-          </span>
-        </div>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={`Tambah ${service.name}`}
+            onClick={() => {
+              setOpened(true);
+              if (!byWeight) onChange("1");
+            }}
+          >
+            <Plus aria-hidden />
+            Tambah
+          </Button>
+        )}
       </div>
-      {line && (
-        <p className="mt-1 text-right text-sm tabular-nums">
-          {billed !== qty && (
-            <span className="text-muted-foreground">
-              dihitung {formatQty(fromHundredths(billed))} {unit}
-              {billed === service.minQty ? " (minimal)" : ""},{" "}
-            </span>
-          )}
-          <span className="font-semibold">{formatRupiah(line.subtotal)}</span>
+      {line && billed !== qty && (
+        <p className="text-muted-foreground mt-1 text-right text-sm tabular-nums">
+          Dihitung {formatQty(fromHundredths(billed))} {unit}
+          {billed === service.minQty && " (minimal)"}
         </p>
       )}
       <ErrorText>{error}</ErrorText>
@@ -377,67 +563,69 @@ function CustomerPicker({
 
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
-        <div className="min-w-0">
-          <p className="font-medium break-words">{value.name}</p>
+      <div className="flex items-center gap-3">
+        <Avatar name={value.name} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold break-words">{value.name}</p>
           <p className="text-muted-foreground text-sm tabular-nums">
             {value.phone}
           </p>
         </div>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Ganti pelanggan"
+          variant="outline"
+          aria-label={`Ganti pelanggan ${value.name}`}
           onClick={() => onChange(null)}
         >
-          <X aria-hidden />
+          Ganti
         </Button>
       </div>
     );
   }
 
+  const row =
+    "hover:bg-selected focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-3 rounded-md px-3 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset";
   return (
     <>
-      <div className="relative">
-        <Search
-          className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          className="pl-10"
-          placeholder="Cari nama atau nomor WhatsApp"
-          aria-label="Cari pelanggan"
-          autoComplete="off"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          // Enter di kolom cari tidak boleh menyimpan order.
-          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-        />
-      </div>
-      <ul className="divide-y rounded-lg border" aria-label="Hasil pencarian">
+      <SearchInput
+        label="Cari nama atau nomor HP"
+        value={query}
+        onValueChange={setQuery}
+      />
+      {!query && options && options.length > 0 && (
+        <p className="text-muted-foreground mt-3 px-3 text-sm">
+          Terakhir order
+        </p>
+      )}
+      <ul className="-mb-2 pt-1" aria-label="Pilihan pelanggan">
         {options?.map((customer) => (
           <li key={customer.id}>
             <button
               type="button"
-              className="hover:bg-secondary focus-visible:ring-ring/50 flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+              className={cn(row, "justify-between")}
               onClick={() => onChange(customer)}
             >
-              <span className="min-w-0 break-words">{customer.name}</span>
+              <span className="min-w-0 font-semibold break-words">
+                {customer.name}
+              </span>
               <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
                 {customer.phone}
               </span>
             </button>
           </li>
         ))}
+        {query && options?.length === 0 && (
+          <li className="text-muted-foreground px-3 py-2 text-sm">
+            Tidak ada pelanggan yang cocok.
+          </li>
+        )}
         <li>
           <button
             type="button"
-            className="text-primary hover:bg-secondary focus-visible:ring-ring/50 flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+            className={cn(row, "text-primary-strong font-semibold")}
             onClick={() => setAdding(true)}
           >
-            <UserPlus className="size-4 shrink-0" aria-hidden />
+            <UserPlus className="size-5 shrink-0" aria-hidden />
             Tambah pelanggan baru
           </button>
         </li>

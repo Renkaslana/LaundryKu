@@ -36,10 +36,14 @@ export default async function EditOrderPage({
   ]);
   return (
     <>
-      <PageHeader title={`Ubah ${order.code}`} />
+      <PageHeader
+        title={`Ubah ${order.code}`}
+        back={{ href: `/app/orders/${order.id}`, label: order.code }}
+      />
       <OrderForm
         orderId={String(order.id)}
         services={services}
+        startAt={order.createdAt.getTime()}
         weightRounding={toHundredths(laundry.weightRounding.toString())}
         initial={{
           customer: {

@@ -17,10 +17,11 @@ import { GET as getPublicFile } from "@/app/api/files/[key]/route";
 import { GET as getProof } from "@/app/api/proofs/[id]/route";
 import { GET as exportReport } from "@/app/app/reports/export/route";
 import {
+  activateLaundry,
   approvePayment,
   extendSubscription,
   rejectPayment,
-  setLaundryActive,
+  suspendLaundry,
   updatePlan,
 } from "@/server/actions/admin";
 import { saveCustomer } from "@/server/actions/customers";
@@ -33,7 +34,10 @@ import {
   getLaundry,
   listLaundries,
   ordersThisMonth,
+  pendingPayments,
+  reviewedPayments,
 } from "@/server/admin";
+import type { LaundryView } from "@/lib/laundry-list";
 import { adminDb } from "@/server/db";
 import { prisma } from "@/server/prisma";
 import { publicPlans } from "@/server/public-plans";
@@ -343,7 +347,8 @@ describe("panel admin", () => {
           days: "30",
           note: "x",
         }),
-        await setLaundryActive(laundry, false),
+        await suspendLaundry(laundry, { note: "x" }),
+        await activateLaundry(laundry),
         await updatePlan(basicId, {
           priceMonthly: "1",
           maxCashiers: "",
@@ -424,7 +429,29 @@ describe("panel admin", () => {
 
   it("laundry yang dinonaktifkan tidak bisa dipakai sampai diaktifkan", async () => {
     await signIn(adminEmail);
-    await setLaundryActive(String(a.laundry.id), false);
+    const id = String(a.laundry.id);
+    expect(await suspendLaundry(id, { note: " " })).toMatchObject({
+      ok: false,
+    });
+    const results = await Promise.all([
+      suspendLaundry(id, { note: "Diminta pemilik" }),
+      suspendLaundry(id, { note: "Diminta pemilik" }),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    // Alasannya sampai ke pemilik satu kali dan tersimpan di riwayat.
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail.mock.calls[0]![0]).toMatchObject({
+      to: a.owner.email,
+      text: expect.stringContaining("Diminta pemilik"),
+    });
+    expect(
+      await prisma.activityLog.findMany({
+        where: { action: "admin.laundry_suspended" },
+        select: { laundryId: true, changes: true },
+      }),
+    ).toEqual([
+      { laundryId: a.laundry.id, changes: { note: "Diminta pemilik" } },
+    ]);
     await signIn(a.owner.email);
     expect(await createOrder(orderInput())).toMatchObject({
       ok: false,
@@ -432,7 +459,8 @@ describe("panel admin", () => {
     });
     await expect(searchCustomers("Rina")).rejects.toThrow();
     await signIn(adminEmail);
-    await setLaundryActive(String(a.laundry.id), true);
+    expect(await activateLaundry(id)).toEqual({ ok: true });
+    expect(await activateLaundry(id)).toMatchObject({ ok: false });
     await signIn(a.owner.email);
     expect(await createOrder(orderInput())).toMatchObject({ ok: true });
   });
@@ -443,8 +471,9 @@ describe("panel admin", () => {
     expect(await adminSummary(db)).toMatchObject({
       mrr: 0,
       paying: 0,
-      trial: 2,
-      churn: null,
+      received: 0,
+      payingAtStart: 0,
+      counts: { "": 2, trial: 2, active: 0 },
     });
     const c = await createLaundry("c", BigInt(proId));
     for (const f of [a, c]) {
@@ -467,24 +496,54 @@ describe("panel admin", () => {
     expect(summary).toMatchObject({
       mrr: 50000,
       paying: 1,
-      trial: 1,
-      expired: 1,
+      counts: { "": 3, trial: 1, active: 1, expired: 1 },
       lapsed: 1,
-      churn: 50,
+      payingAtStart: 2,
     });
     expect(summary.endingSoon.map((l) => l.id)).toEqual([a.laundry.id]);
+    // Bukti yang masih diperiksa: belum dihitung berhenti. Setelah diterima masuk uang bulan ini.
+    const payment = await prisma.subscriptionPayment.create({
+      data: {
+        laundryId: c.laundry.id,
+        subscriptionId: c.subscription.id,
+        planId: c.subscription.planId,
+        amount: 100000,
+        months: 1,
+        method: "transfer",
+      },
+    });
+    expect(await adminSummary(db)).toMatchObject({
+      lapsed: 0,
+      pendingPayments: 1,
+      received: 0,
+    });
+    expect(await approvePayment(String(payment.id))).toEqual({ ok: true });
+    expect(await adminSummary(db)).toMatchObject({
+      received: 100000,
+      receivedCount: 1,
+      counts: { active: 2, expired: 0 },
+    });
   });
 
   it("daftar laundry bisa dicari dan disaring, dengan jumlah order", async () => {
     await signIn(adminEmail);
     const db = await adminDb();
     await setSubscription(b, "active", daysFromNow(-9));
-    const ids = async (q: string, status: "" | "expired" | "trial") =>
-      (await listLaundries(db, { q, status })).map((l) => l.id);
+    const ids = async (q: string, view: LaundryView) =>
+      (await listLaundries(db, { q, view, sort: "" })).rows.map((l) => l.id);
     expect(await ids("laundry a", "")).toEqual([a.laundry.id]);
     expect(await ids("", "expired")).toEqual([b.laundry.id]);
     expect(await ids("", "trial")).toEqual([a.laundry.id]);
     expect(await ids("0812-0000-0000", "")).toHaveLength(2);
+    // Setiap laundry ada di tepat satu keadaan; jumlah tab mengikuti pencarian.
+    const { counts } = await listLaundries(db, {
+      q: "laundry b",
+      view: "trial",
+      sort: "",
+    });
+    expect(counts).toMatchObject({ "": 1, trial: 0, expired: 1 });
+    const sorted = await listLaundries(db, { q: "", view: "", sort: "ends" });
+    expect(sorted.rows.map((l) => l.id)).toEqual([a.laundry.id, b.laundry.id]);
     expect((await ordersThisMonth(db, [a.laundry.id])).get(a.laundry.id)).toBe(
       1,
     );
@@ -511,6 +570,67 @@ describe("panel admin", () => {
       autoReminders: true,
       lain: true,
     });
+    // Tercatat siapa mengubah apa; menyimpan tanpa perubahan tidak menambah riwayat.
+    const same = {
+      priceMonthly: "120000",
+      maxCashiers: "5",
+      isActive: true,
+      features: { fullReports: true, export: false, autoReminders: true },
+    };
+    expect(await updatePlan(proId, same)).toEqual({ ok: true });
+    const logs = await prisma.planLog.findMany({ include: { user: true } });
+    expect(logs).toHaveLength(1);
+    expect(logs[0]!.user.email).toBe(adminEmail);
+    expect(logs[0]!.changes).toMatchObject({
+      "Harga per bulan": { from: "Rp100.000", to: "Rp120.000" },
+      "Batas kasir aktif": { from: "tidak terbatas", to: "5" },
+    });
+  });
+
+  it("paket terakhir tidak bisa ditutup, juga jika ditutup bersamaan", async () => {
+    await signIn(adminEmail);
+    const closed = (priceMonthly: string) => ({
+      priceMonthly,
+      maxCashiers: "",
+      isActive: false,
+      features: { fullReports: false, export: false, autoReminders: false },
+    });
+    const results = await Promise.all([
+      updatePlan(basicId, closed("50000")),
+      updatePlan(proId, closed("100000")),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(await prisma.plan.count({ where: { isActive: true } })).toBe(1);
+  });
+
+  it("pendaftar yang belum verifikasi tidak dihitung dan tidak dikirimi email", async () => {
+    await prisma.user.update({
+      where: { id: b.owner.id },
+      data: { emailVerified: false },
+    });
+    await signIn(adminEmail);
+    const db = await adminDb();
+    const { counts, endingSoon } = await adminSummary(db);
+    expect(counts).toMatchObject({ trial: 1, unverified: 1 });
+    expect(endingSoon.map((l) => l.id)).not.toContain(b.laundry.id);
+    await suspendLaundry(String(b.laundry.id), { note: "Nomor palsu" });
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("tanggal yang dilihat admin sebelum menerima sama dengan hasilnya", async () => {
+    await setSubscription(a, "active", daysFromNow(12));
+    await submitRenewal(renewal({ planId: proId, amount: "100000" }));
+    await signIn(adminEmail);
+    const db = await adminDb();
+    const [shown] = await pendingPayments(db);
+    expect(await approvePayment(String(shown!.id))).toEqual({ ok: true });
+    const { endsAt } = await subscriptionOf(a);
+    expect(Math.abs(endsAt.getTime() - shown!.endsAt.getTime())).toBeLessThan(
+      60_000,
+    );
+    expect(await pendingPayments(db)).toEqual([]);
+    expect((await reviewedPayments(db, "approved")).rows).toHaveLength(1);
+    expect((await reviewedPayments(db, "rejected")).rows).toEqual([]);
   });
 });
 
@@ -596,6 +716,20 @@ describe("tugas terjadwal", () => {
     expect(await sendSubscriptionReminders()).toBe(1);
     expect(await prisma.notification.count()).toBe(0);
     expect(sendEmail.mock.calls.map(([m]) => m.to)).toEqual([a.owner.email]);
+  });
+
+  it("tidak mengingatkan email yang belum diverifikasi", async () => {
+    await setSubscription(a, "trial", daysFromNow(3));
+    const verified = (emailVerified: boolean) =>
+      prisma.user.update({
+        where: { id: a.owner.id },
+        data: { emailVerified },
+      });
+    await verified(false);
+    expect(await sendSubscriptionReminders()).toBe(0);
+    expect(sendEmail).not.toHaveBeenCalled();
+    await verified(true);
+    expect(await sendSubscriptionReminders()).toBe(1);
   });
 
   it("tahap berikutnya dan setelah diperpanjang dikirim lagi", async () => {

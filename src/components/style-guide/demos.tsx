@@ -1,109 +1,45 @@
 "use client";
 
-import { AnimatePresence } from "motion/react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { PaymentLabel } from "@/components/app/payment-badge";
-import { StatusBadge } from "@/components/app/status-badge";
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { SlideUp } from "@/components/ui/motion";
+import { MoneyInput } from "@/components/ui/money-input";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import { QtyInput } from "@/components/ui/qty-input";
+import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { changeOrderStatus, getOrder, recordPayment } from "@/data/orders";
 import { formatRupiah } from "@/lib/format";
-import { nextStatuses, STATUS_ACTIONS } from "@/lib/order-status";
-import type { OrderDetail, OrderStatus } from "@/types";
+import { METHOD_LABELS } from "@/lib/payment";
 
-/** Tombolnya sungguhan: mengubah data mock di browser lewat src/data. */
-export function OrderDemo({ initial }: { initial: OrderDetail }) {
-  const [order, setOrder] = useState(initial);
-  const [pending, startTransition] = useTransition();
-  const remaining = order.total - order.paidAmount;
-
-  function run(
-    action: () => ReturnType<typeof changeOrderStatus>,
-    message: string,
-  ) {
-    startTransition(async () => {
-      const result = await action();
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(message);
-      setOrder((await getOrder(order.id))!);
-    });
-  }
-  const move = (to: OrderStatus) =>
-    run(() => changeOrderStatus([order.id], to), "Tersimpan");
-
-  return (
-    <Card className="flex flex-col gap-4 p-4 sm:p-6">
-      <div className="flex items-center gap-3">
-        <Avatar name={order.customer.name} />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">{order.customer.name}</p>
-          <p className="text-muted-foreground text-sm tabular-nums">
-            {order.code}
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <StatusBadge status={order.status} />
-        <PaymentLabel status={order.paymentStatus} />
-      </div>
-      <p className="text-2xl font-bold tabular-nums">
-        {formatRupiah(order.total)}
-      </p>
-      <div className="mt-auto flex flex-wrap gap-2">
-        {nextStatuses(order.status).map((to, i) => (
-          <Button
-            key={to}
-            variant={i === 0 ? "default" : "outline"}
-            disabled={pending}
-            onClick={() => move(to)}
-          >
-            {STATUS_ACTIONS[to]}
-          </Button>
-        ))}
-        <AnimatePresence initial={false}>
-          {remaining > 0 && (
-            <SlideUp key="bayar">
-              <Button
-                variant="outline"
-                disabled={pending}
-                onClick={() =>
-                  run(
-                    () =>
-                      recordPayment(order.id, {
-                        amount: String(remaining),
-                        method: "cash",
-                        cashReceived: "",
-                      }),
-                    "Pembayaran tercatat",
-                  )
-                }
-              >
-                Bayar tunai
-              </Button>
-            </SlideUp>
-          )}
-        </AnimatePresence>
-      </div>
-    </Card>
-  );
-}
+const METHODS = (["cash", "qris", "transfer"] as const).map((value) => ({
+  value,
+  label: METHOD_LABELS[value],
+}));
 
 export function FormDemo() {
+  const [weight, setWeight] = useState("3,5");
+  const [pieces, setPieces] = useState("");
+  const [money, setMoney] = useState("50000");
+  const [method, setMethod] =
+    useState<(typeof METHODS)[number]["value"]>("cash");
   return (
     <form
       className="grid gap-5 sm:grid-cols-2"
@@ -129,6 +65,43 @@ export function FormDemo() {
           Nomor WhatsApp tidak valid, contoh: 0812 3456 7890
         </FieldError>
       </Field>
+      <div className="divide-y sm:col-span-2">
+        <div className="flex min-h-14 items-center justify-between gap-3 py-2">
+          <span className="font-semibold">Cuci Kering Setrika</span>
+          <QtyInput
+            label="Cuci Kering Setrika"
+            unit="kg"
+            step={10}
+            decimal
+            value={weight}
+            onValueChange={setWeight}
+          />
+        </div>
+        <div className="flex min-h-14 items-center justify-between gap-3 py-2">
+          <span className="font-semibold">Bed Cover</span>
+          <QtyInput
+            label="Bed Cover"
+            unit="pcs"
+            value={pieces}
+            onValueChange={setPieces}
+          />
+        </div>
+      </div>
+      <Field>
+        <FieldLabel htmlFor="sg-money">Uang diterima</FieldLabel>
+        <MoneyInput id="sg-money" value={money} onValueChange={setMoney} />
+      </Field>
+      <Field>
+        <FieldLabel asChild>
+          <span>Cara bayar</span>
+        </FieldLabel>
+        <Segmented
+          label="Cara bayar"
+          value={method}
+          onValueChange={setMethod}
+          options={METHODS}
+        />
+      </Field>
       <Field>
         <FieldLabel htmlFor="sg-service">Layanan</FieldLabel>
         <NativeSelect id="sg-service">
@@ -137,10 +110,6 @@ export function FormDemo() {
         </NativeSelect>
       </Field>
       <Field>
-        <FieldLabel htmlFor="sg-qty">Berat (kg)</FieldLabel>
-        <Input id="sg-qty" inputMode="decimal" placeholder="3,5" />
-      </Field>
-      <Field className="sm:col-span-2">
         <FieldLabel htmlFor="sg-notes">Catatan</FieldLabel>
         <Textarea id="sg-notes" placeholder="Luntur, pisahkan" />
       </Field>
@@ -156,5 +125,71 @@ export function FormDemo() {
         <Button type="submit">Simpan</Button>
       </div>
     </form>
+  );
+}
+
+export function DialogDemo() {
+  const [received, setReceived] = useState("");
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="outline">Konfirmasi</Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tandai 2 order selesai?</DialogTitle>
+            <DialogDescription>
+              2 pelanggan langsung dikabari lewat WhatsApp. Pesan tidak bisa
+              ditarik.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Batal</Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button>Tandai selesai</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="outline">Form pendek</Button>
+        </DialogTrigger>
+        <DialogContent variant="sheet">
+          <DialogHeader>
+            <DialogTitle>Terima pembayaran</DialogTitle>
+            <DialogDescription>
+              Sisa tagihan {formatRupiah(48000)}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <Field>
+              <FieldLabel htmlFor="sg-received">Uang diterima</FieldLabel>
+              <MoneyInput
+                id="sg-received"
+                value={received}
+                onValueChange={setReceived}
+              />
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button size="lg" className="w-full">
+                Simpan pembayaran
+              </Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Button
+        variant="outline"
+        onClick={() => toast.success("Status menjadi Dicuci")}
+      >
+        Pemberitahuan
+      </Button>
+    </div>
   );
 }

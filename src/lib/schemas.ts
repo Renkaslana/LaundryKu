@@ -306,6 +306,10 @@ export const rejectPaymentSchema = z.object({
   note: text("Alasan", 200),
 });
 
+export const suspendSchema = z.object({
+  note: text("Alasan", 200),
+});
+
 export const extendSchema = z.object({
   planId: z.string().min(1, "Pilih paket"),
   kind: z.enum(["trial", "active"], "Pilih jenis"),
@@ -326,5 +330,6 @@ export const planSchema = z.object({
 });
 
 export type RejectPaymentInput = z.input<typeof rejectPaymentSchema>;
+export type SuspendInput = z.input<typeof suspendSchema>;
 export type ExtendInput = z.input<typeof extendSchema>;
 export type PlanInput = z.input<typeof planSchema>;

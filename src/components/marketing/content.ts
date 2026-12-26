@@ -34,7 +34,7 @@ export const FAQ = [
   ],
   [
     "Apakah ada biaya tambahan?",
-    "30 hari pertama gratis dengan semua fitur Pro, tanpa kartu. Setelah itu cukup bayar paket yang dipilih. Pesan WhatsApp otomatis memakai akun Fonnte milik Anda, dan biayanya dibayar langsung ke mereka. Tanpa Fonnte, order, nota, dan laporan tetap jalan.",
+    "30 hari pertama gratis dengan semua fitur Pro, tanpa kartu. Setelah itu cukup bayar paket yang dipilih. Pesan WhatsApp otomatis memakai akun Fonnte milik Anda, dan biayanya dibayar langsung ke mereka. Tanpa Fonnte, Anda tetap bisa mengabari pelanggan: WhatsApp terbuka dengan pesan yang sudah terisi, tinggal tekan kirim.",
   ],
   [
     "Apakah data saya aman?",

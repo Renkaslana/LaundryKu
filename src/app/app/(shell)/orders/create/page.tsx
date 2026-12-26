@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderForm } from "@/components/app/order-form";
-import { EmptyState, PageHeader } from "@/components/app/page-header";
+import { PageHeader } from "@/components/app/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { toHundredths } from "@/lib/order-calc";
 import { formatPhone } from "@/lib/phone";
@@ -20,10 +21,15 @@ export default async function CreateOrderPage({
   if (isReadOnlyStatus((await currentSubscription(db))?.status)) {
     return (
       <>
-        <PageHeader title="Order baru" />
+        <PageHeader
+          title="Order baru"
+          back={{ href: "/app/orders", label: "Order" }}
+        />
         <EmptyState title="Order baru belum bisa dicatat">
-          Langganan laundry ini sudah habis. Order lama dan laporan tetap bisa
-          dilihat.
+          Langganan laundry ini sudah habis.{" "}
+          {user.role === "owner"
+            ? "Order lama dan laporan tetap bisa dilihat."
+            : "Order lama tetap bisa dilihat. Beri tahu pemilik untuk memperpanjang."}
         </EmptyState>
       </>
     );
@@ -40,7 +46,10 @@ export default async function CreateOrderPage({
     const isOwner = user.role === "owner";
     return (
       <>
-        <PageHeader title="Order baru" />
+        <PageHeader
+          title="Order baru"
+          back={{ href: "/app/orders", label: "Order" }}
+        />
         <EmptyState
           title="Belum ada layanan aktif"
           action={
@@ -60,9 +69,13 @@ export default async function CreateOrderPage({
   }
   return (
     <>
-      <PageHeader title="Order baru" />
+      <PageHeader
+        title="Order baru"
+        back={{ href: "/app/orders", label: "Order" }}
+      />
       <OrderForm
         services={services}
+        startAt={new Date().getTime()}
         weightRounding={toHundredths(laundry.weightRounding.toString())}
         initial={{
           customer: customer && {

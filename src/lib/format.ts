@@ -20,6 +20,14 @@ export const formatRupiah = (amount: number | string) =>
 
 export const formatDate = (value: Date) => date.format(value);
 
+const longDate = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "full",
+  timeZone: "Asia/Jakarta",
+});
+
+/** "Sabtu, 26 Desember 2026" */
+export const formatLongDate = (value: Date) => longDate.format(value);
+
 const dayMonth = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",

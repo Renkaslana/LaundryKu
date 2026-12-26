@@ -75,3 +75,7 @@ export const NOTIFICATION_LABELS: Record<NotificationStatus, string> = {
   sent: "Terkirim",
   failed: "Gagal",
 };
+
+/** Membuka chat dengan teks siap kirim; pengguna sendiri yang menekan kirim. */
+export const chatUrl = (phone: string, text = "") =>
+  `https://wa.me/${phone}${text && `?text=${encodeURIComponent(text)}`}`;

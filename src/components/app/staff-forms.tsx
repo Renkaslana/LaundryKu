@@ -1,19 +1,30 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { KeyRound, Pencil, Plus } from "lucide-react";
+import { ChevronDown, KeyRound, Pencil, Plus, UserX } from "lucide-react";
 import { type ReactNode, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { CopyButton } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FieldGroup } from "@/components/ui/field";
+import { formatPhone } from "@/lib/phone";
 import {
   type CashierEditInput,
   cashierEditSchema,
@@ -32,12 +43,14 @@ import { callAction, SubmitButton, submitTo, TextField } from "./form";
 
 function FormDialog({
   open,
+  variant = "sheet",
   title,
   description,
   onClose,
   children,
 }: {
   open: boolean;
+  variant?: "dialog" | "sheet";
   title: string;
   description: string;
   onClose: () => void;
@@ -45,7 +58,7 @@ function FormDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent variant={variant}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -58,27 +71,87 @@ function FormDialog({
 
 const CONTACT_HINT = "Kasir masuk dengan nomor atau email ini.";
 
-export function AddCashierButton() {
+type Created = Pick<CashierInput, "name" | "phone" | "email">;
+
+/** `hidden` hanya menyembunyikan tombolnya, supaya dialog cara masuk tetap terbuka. */
+export function AddCashierButton({ hidden }: { hidden: boolean }) {
   const [open, setOpen] = useState(false);
+  const [created, setCreated] = useState<Created | null>(null);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus aria-hidden />
-        Tambah kasir
-      </Button>
+      {!hidden && (
+        <Button
+          onClick={() => {
+            setCreated(null);
+            setOpen(true);
+          }}
+        >
+          <Plus aria-hidden />
+          <span>
+            Tambah<span className="max-sm:hidden"> kasir</span>
+          </span>
+        </Button>
+      )}
       <FormDialog
         open={open}
-        title="Tambah kasir"
-        description="Isi nomor WhatsApp atau email, boleh keduanya."
+        title={created ? `Akun ${created.name} siap` : "Tambah kasir"}
+        description={
+          created
+            ? "Sampaikan cara masuk ini ke kasir, beserta password yang tadi Anda buat."
+            : "Isi nomor WhatsApp atau email, boleh keduanya."
+        }
         onClose={() => setOpen(false)}
       >
-        <AddForm onDone={() => setOpen(false)} />
+        {created ? (
+          <SignInGuide account={created} onDone={() => setOpen(false)} />
+        ) : (
+          <AddForm onDone={setCreated} />
+        )}
       </FormDialog>
     </>
   );
 }
 
-function AddForm({ onDone }: { onDone: () => void }) {
+function SignInGuide({
+  account: { phone, email },
+  onDone,
+}: {
+  account: Created;
+  onDone: () => void;
+}) {
+  const page = `${location.origin}/masuk`;
+  const ids = [phone.trim() && formatPhone(phone), email.trim()].filter(
+    Boolean,
+  );
+  return (
+    <>
+      <DialogBody>
+        <dl className="space-y-4 break-words">
+          <div>
+            <dt className="text-muted-foreground text-sm">Buka</dt>
+            <dd className="font-semibold">{page}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Masuk dengan</dt>
+            <dd className="font-semibold tabular-nums">{ids.join(" atau ")}</dd>
+          </div>
+        </dl>
+      </DialogBody>
+      <DialogFooter>
+        <CopyButton
+          text={`Masuk ke LaundryKu di ${page} dengan ${ids.join(" atau ")}.`}
+        >
+          Salin cara masuk
+        </CopyButton>
+        <Button autoFocus onClick={onDone}>
+          Selesai
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+function AddForm({ onDone }: { onDone: (created: Created) => void }) {
   const form = useForm<CashierInput>({
     resolver: zodResolver(cashierSchema),
     defaultValues: { name: "", phone: "", email: "", password: "" },
@@ -86,46 +159,53 @@ function AddForm({ onDone }: { onDone: () => void }) {
   return (
     <form
       noValidate
-      onSubmit={submitTo(form, createCashier, ({ name }) => {
-        toast.success(`${name} sudah bisa masuk`);
-        onDone();
-      })}
+      className="flex min-h-0 flex-col"
+      onSubmit={submitTo(form, createCashier, ({ name, phone, email }) =>
+        onDone({ name, phone, email }),
+      )}
     >
-      <FieldGroup>
-        <TextField form={form} name="name" label="Nama" autoComplete="off" />
-        <TextField
-          form={form}
-          name="phone"
-          label="Nomor WhatsApp"
-          type="tel"
-          autoComplete="off"
-          placeholder="0812 3456 7890"
-          description={CONTACT_HINT}
-        />
-        <TextField
-          form={form}
-          name="email"
-          label="Email (opsional)"
-          type="email"
-          autoComplete="off"
-        />
-        <TextField
-          form={form}
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          description="Minimal 8 karakter. Beritahukan langsung ke kasir."
-        />
+      <DialogBody>
+        <FieldGroup>
+          <TextField form={form} name="name" label="Nama" autoComplete="off" />
+          <TextField
+            form={form}
+            name="phone"
+            label="Nomor WhatsApp"
+            type="tel"
+            autoComplete="off"
+            placeholder="0812 3456 7890"
+            description={CONTACT_HINT}
+          />
+          <TextField
+            form={form}
+            name="email"
+            label="Email (opsional)"
+            type="email"
+            autoComplete="off"
+          />
+          <TextField
+            form={form}
+            name="password"
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            description="Minimal 8 karakter. Beritahukan langsung ke kasir."
+          />
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
         <SubmitButton form={form}>Buat akun</SubmitButton>
-      </FieldGroup>
+      </DialogFooter>
     </form>
   );
 }
 
 export function CashierActions({
   cashier,
+  canEdit,
 }: {
+  /** Saat langganan habis hanya ganti password dan nonaktifkan yang diterima server. */
+  canEdit: boolean;
   cashier: CashierEditInput & { id: string; isActive: boolean };
 }) {
   const [dialog, setDialog] = useState<"edit" | "password" | "off" | null>(
@@ -150,27 +230,50 @@ export function CashierActions({
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => setDialog("edit")}>
-        <Pencil aria-hidden />
-        Ubah
-      </Button>
-      <Button variant="outline" onClick={() => setDialog("password")}>
-        <KeyRound aria-hidden />
-        Ganti password
-      </Button>
-      {cashier.isActive ? (
-        <Button
-          variant="outline"
-          className="text-destructive"
-          onClick={() => setDialog("off")}
-        >
-          Nonaktifkan
-        </Button>
-      ) : (
+      {!cashier.isActive && canEdit && (
         <Button disabled={pending} onClick={() => setActive(true)}>
           Aktifkan lagi
         </Button>
       )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            Tindakan
+            <ChevronDown aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          {canEdit && (
+            <DropdownMenuItem
+              className="h-11"
+              onSelect={() => setDialog("edit")}
+            >
+              <Pencil aria-hidden />
+              Ubah data
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            className="h-11"
+            onSelect={() => setDialog("password")}
+          >
+            <KeyRound aria-hidden />
+            Ganti password
+          </DropdownMenuItem>
+          {cashier.isActive && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                className="h-11"
+                onSelect={() => setDialog("off")}
+              >
+                <UserX aria-hidden />
+                Nonaktifkan
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <FormDialog
         open={dialog === "edit"}
@@ -190,12 +293,13 @@ export function CashierActions({
       </FormDialog>
       <FormDialog
         open={dialog === "off"}
+        variant="dialog"
         title={`Nonaktifkan ${cashier.name}?`}
         description="Kasir ini langsung keluar dan tidak bisa masuk lagi. Riwayat order dan pembayarannya tetap ada."
         onClose={close}
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" onClick={close}>
+        <DialogFooter>
+          <Button variant="outline" autoFocus onClick={close}>
             Batal
           </Button>
           <Button
@@ -205,7 +309,7 @@ export function CashierActions({
           >
             Nonaktifkan
           </Button>
-        </div>
+        </DialogFooter>
       </FormDialog>
     </div>
   );
@@ -225,6 +329,7 @@ function EditForm({
   return (
     <form
       noValidate
+      className="flex min-h-0 flex-col"
       onSubmit={submitTo(
         form,
         (values) => updateCashier(id, values),
@@ -234,25 +339,29 @@ function EditForm({
         },
       )}
     >
-      <FieldGroup>
-        <TextField form={form} name="name" label="Nama" autoComplete="off" />
-        <TextField
-          form={form}
-          name="phone"
-          label="Nomor WhatsApp"
-          type="tel"
-          autoComplete="off"
-          description={CONTACT_HINT}
-        />
-        <TextField
-          form={form}
-          name="email"
-          label="Email (opsional)"
-          type="email"
-          autoComplete="off"
-        />
+      <DialogBody>
+        <FieldGroup>
+          <TextField form={form} name="name" label="Nama" autoComplete="off" />
+          <TextField
+            form={form}
+            name="phone"
+            label="Nomor WhatsApp"
+            type="tel"
+            autoComplete="off"
+            description={CONTACT_HINT}
+          />
+          <TextField
+            form={form}
+            name="email"
+            label="Email (opsional)"
+            type="email"
+            autoComplete="off"
+          />
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
         <SubmitButton form={form}>Simpan</SubmitButton>
-      </FieldGroup>
+      </DialogFooter>
     </form>
   );
 }
@@ -265,6 +374,7 @@ function PasswordForm({ id, onDone }: { id: string; onDone: () => void }) {
   return (
     <form
       noValidate
+      className="flex min-h-0 flex-col"
       onSubmit={submitTo(
         form,
         (values) => resetCashierPassword(id, values),
@@ -274,17 +384,21 @@ function PasswordForm({ id, onDone }: { id: string; onDone: () => void }) {
         },
       )}
     >
-      <FieldGroup>
-        <TextField
-          form={form}
-          name="password"
-          label="Password baru"
-          type="password"
-          autoComplete="new-password"
-          description="Minimal 8 karakter"
-        />
+      <DialogBody>
+        <FieldGroup>
+          <TextField
+            form={form}
+            name="password"
+            label="Password baru"
+            type="password"
+            autoComplete="new-password"
+            description="Minimal 8 karakter"
+          />
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
         <SubmitButton form={form}>Ganti password</SubmitButton>
-      </FieldGroup>
+      </DialogFooter>
     </form>
   );
 }

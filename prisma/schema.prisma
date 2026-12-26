@@ -175,19 +175,21 @@ model Laundry {
 /// Hash password ada di accounts.password (dikelola Better Auth), bukan di sini.
 /// CHECK di migrasi: laundry_id kosong jika dan hanya jika role = super_admin.
 model User {
-  id            BigInt    @id @default(autoincrement())
-  laundryId     BigInt?   @map("laundry_id")
-  name          String    @db.VarChar(100)
-  email         String    @unique @db.VarChar(150)
-  emailVerified Boolean   @default(false) @map("email_verified")
-  image         String?
+  id               BigInt    @id @default(autoincrement())
+  laundryId        BigInt?   @map("laundry_id")
+  name             String    @db.VarChar(100)
+  email            String    @unique @db.VarChar(150)
+  emailVerified    Boolean   @default(false) @map("email_verified")
+  image            String?
   /// Unik karena dipakai untuk login (F1.2).
-  phone         String?   @unique @db.VarChar(20)
-  role          UserRole
-  isActive      Boolean   @default(true) @map("is_active")
-  lastLoginAt   DateTime? @map("last_login_at") @db.Timestamptz(3)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  phone            String?   @unique @db.VarChar(20)
+  role             UserRole
+  isActive         Boolean   @default(true) @map("is_active")
+  lastLoginAt      DateTime? @map("last_login_at") @db.Timestamptz(3)
+  /// Diatur plugin twoFactor Better Auth; dipakai akun admin.
+  twoFactorEnabled Boolean   @default(false) @map("two_factor_enabled")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   laundry                      Laundry?              @relation(fields: [laundryId], references: [id])
   sessions                     Session[]
@@ -197,6 +199,8 @@ model User {
   orderStatusLogs              OrderStatusLog[]
   reviewedSubscriptionPayments SubscriptionPayment[]
   activityLogs                 ActivityLog[]
+  planLogs                     PlanLog[]
+  twoFactors                   TwoFactor[]
 
   @@unique([id, laundryId])
   @@index([laundryId])
@@ -215,8 +219,26 @@ model Plan {
 
   subscriptions        Subscription[]
   subscriptionPayments SubscriptionPayment[]
+  logs                 PlanLog[]
 
   @@map("plans")
+}
+
+/// Riwayat perubahan paket. Terpisah dari activity_logs, yang wajib punya laundry.
+model PlanLog {
+  id        BigInt   @id @default(autoincrement())
+  planId    BigInt   @map("plan_id")
+  userId    BigInt   @map("user_id")
+  /// { kolom: { from, to } }, hanya yang berubah.
+  changes   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  plan Plan @relation(fields: [planId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([planId])
+  @@index([userId])
+  @@map("plan_logs")
 }
 
 model Subscription {
@@ -536,4 +558,22 @@ model Verification {
 
   @@index([identifier])
   @@map("verifications")
+}
+
+/// Verifikasi dua langkah. Secret dan kode cadangan dienkripsi Better Auth.
+model TwoFactor {
+  id                      BigInt    @id @default(autoincrement())
+  userId                  BigInt    @map("user_id")
+  secret                  String
+  backupCodes             String    @map("backup_codes")
+  /// false selama aplikasi autentikator belum dibuktikan dengan satu kode.
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0) @map("failed_verification_count")
+  lockedUntil             DateTime? @map("locked_until") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
+  @@map("two_factors")
 }

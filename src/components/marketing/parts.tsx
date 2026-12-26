@@ -39,7 +39,7 @@ export function CtaLink({
   const external = href.startsWith("http");
   const classes = cn(
     "mkt-cta",
-    tone === "primary" && "bg-primary text-white hover:bg-[var(--band)]",
+    tone === "primary" && "bg-primary text-white hover:bg-primary-strong",
     tone === "light" && "bg-white text-[var(--navy)] hover:bg-blue-100",
     tone === "outline" &&
       "border-primary/40 text-primary hover:border-primary border bg-white",

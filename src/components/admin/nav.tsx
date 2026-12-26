@@ -1,48 +1,87 @@
 "use client";
 
+import { House, ReceiptText, Store, Tags } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BOTTOM_NAV, type Item, SideLink, TAB } from "@/components/app/nav";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
-  { href: "/admin", label: "Ringkasan" },
-  { href: "/admin/subscription-payments", label: "Bukti bayar" },
-  { href: "/admin/laundries", label: "Laundry" },
-  { href: "/admin/plans", label: "Paket" },
+const PAYMENTS = "/admin/subscription-payments";
+const ITEMS: Item[] = [
+  { href: "/admin", label: "Ringkasan", icon: House },
+  { href: PAYMENTS, label: "Bukti bayar", icon: ReceiptText },
+  { href: "/admin/laundries", label: "Laundry", icon: Store },
+  { href: "/admin/plans", label: "Paket", icon: Tags },
 ];
 
-export function AdminNav({ pending }: { pending: number }) {
+function useIsActive() {
   const pathname = usePathname();
+  return (href: string) =>
+    pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
+}
+
+function Count({ value, className }: { value: number; className: string }) {
   return (
-    <nav
-      aria-label="Menu admin"
-      className="flex [scrollbar-width:none] gap-1 overflow-x-auto px-4 md:px-8"
+    <span
+      className={cn(
+        "min-w-5 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums",
+        className,
+      )}
     >
-      {ITEMS.map(({ href, label }) => {
-        const active =
-          href === "/admin" ? pathname === href : pathname.startsWith(href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-white/70 focus-visible:ring-inset",
-              active
-                ? "border-white text-white"
-                : "text-band-muted border-transparent hover:text-white",
+      {value}
+      <span className="sr-only"> menunggu</span>
+    </span>
+  );
+}
+
+export function AdminSideNav({ pending }: { pending: number }) {
+  const isActive = useIsActive();
+  return (
+    <nav aria-label="Menu admin">
+      <ul className="space-y-1">
+        {ITEMS.map((item) => (
+          <li key={item.href}>
+            <SideLink {...item} active={isActive(item.href)}>
+              {item.href === PAYMENTS && pending > 0 && (
+                <Count
+                  value={pending}
+                  className="text-primary-strong bg-white max-lg:absolute max-lg:top-1 max-lg:right-3 lg:ml-auto"
+                />
+              )}
+            </SideLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function AdminBottomNav({ pending }: { pending: number }) {
+  const isActive = useIsActive();
+  return (
+    <nav aria-label="Menu admin" className={BOTTOM_NAV}>
+      {ITEMS.map(({ href, label, icon: Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isActive(href) ? "page" : undefined}
+          className={cn(
+            TAB,
+            isActive(href) ? "text-primary-strong" : "text-muted-foreground",
+          )}
+        >
+          <span className="relative">
+            <Icon className="size-5" aria-hidden />
+            {href === PAYMENTS && pending > 0 && (
+              <Count
+                value={pending}
+                className="bg-primary text-primary-foreground absolute -top-2 left-3"
+              />
             )}
-          >
-            {label}
-            {href === "/admin/subscription-payments" && pending > 0 && (
-              <span className="text-primary rounded-full bg-white px-2 text-xs tabular-nums">
-                {pending}
-                <span className="sr-only"> menunggu</span>
-              </span>
-            )}
-          </Link>
-        );
-      })}
+          </span>
+          {label}
+        </Link>
+      ))}
     </nav>
   );
 }

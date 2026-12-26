@@ -1,15 +1,14 @@
+import { DataListSkeleton } from "@/components/ui/data-list";
+import { Skeleton } from "@/components/ui/skeleton";
+
+/** Bentuknya mengikuti PageHeader dan daftar, supaya layar tidak meloncat saat isinya datang. */
 export default function Loading() {
   return (
-    <div role="status" aria-label="Memuat" className="animate-pulse space-y-6">
-      <div className="bg-border h-8 w-48 rounded-md" />
-      <div className="bg-card shadow-card divide-y rounded-xl border">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="space-y-2 p-4">
-            <div className="bg-border h-4 w-40 rounded" />
-            <div className="bg-secondary h-3 w-28 rounded" />
-          </div>
-        ))}
+    <>
+      <div className="max-md:bg-card -order-1 flex items-center max-md:-mx-4 max-md:mb-4 max-md:h-15 max-md:border-b max-md:px-4 md:mb-6 md:h-11">
+        <Skeleton className="h-6 w-32 md:h-7 md:w-44" />
       </div>
-    </div>
+      <DataListSkeleton />
+    </>
   );
 }

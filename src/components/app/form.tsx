@@ -6,6 +6,7 @@ import {
   type FieldValues,
   type UseFormReturn,
   get,
+  useController,
 } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/schemas";
@@ -76,12 +78,15 @@ export function TextField<T extends FieldValues>({
   label,
   description,
   suffix,
+  id = name,
   ...props
 }: FieldProps<T> &
   Omit<ComponentProps<"input">, "form" | "name"> & { suffix?: string }) {
-  const { control, error } = useField({ form, name, label });
+  const field = useField({ form, name, label });
+  const { error } = field;
+  const control = { ...field.control, id, "aria-describedby": `${id}-hint` };
   return (
-    <FieldShell {...{ name, label, description, error }}>
+    <FieldShell {...{ name: id, label, description, error }}>
       {suffix ? (
         <div className="relative">
           <Input {...control} {...props} className="pr-16" />
@@ -92,6 +97,31 @@ export function TextField<T extends FieldValues>({
       ) : (
         <Input {...control} {...props} />
       )}
+    </FieldShell>
+  );
+}
+
+/** Rupiah dengan pemisah ribuan; nilainya angka polos. */
+export function MoneyField<T extends FieldValues>({
+  form,
+  name,
+  label,
+  description,
+  id = name,
+}: FieldProps<T> & { id?: string }) {
+  const { field, fieldState } = useController({ control: form.control, name });
+  const error = fieldState.error?.message;
+  return (
+    <FieldShell {...{ name: id, label, description, error }}>
+      <MoneyInput
+        id={id}
+        name={name}
+        aria-invalid={Boolean(error)}
+        aria-describedby={`${id}-hint`}
+        value={field.value}
+        onValueChange={field.onChange}
+        onBlur={field.onBlur}
+      />
     </FieldShell>
   );
 }

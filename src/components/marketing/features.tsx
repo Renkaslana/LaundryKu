@@ -95,7 +95,7 @@ const FEATURES: { title: string; text: string; visual: ReactNode }[] = [
       <div className="bg-primary absolute inset-0">
         <Phone
           src={debtImage}
-          alt="Daftar piutang di LaundryKu: enam order belum dibayar"
+          alt="Daftar piutang di LaundryKu: lima order belum dibayar"
           className="absolute top-[12%] left-1/2 w-[62%] max-w-[380px] -translate-x-1/2 lg:top-[16%]"
         />
       </div>
@@ -141,7 +141,7 @@ const FEATURES: { title: string; text: string; visual: ReactNode }[] = [
         <Photo src={roomImage} className="object-[96%_50%]" />
         <Laptop
           src={dashboardImage}
-          alt="Dasbor LaundryKu di laptop: omzet, cucian, dan piutang"
+          alt="Beranda LaundryKu di laptop: uang masuk, jumlah cucian per tahap, dan yang perlu ditangani"
           className="absolute top-[12%] left-[5%] w-[108%] lg:top-[18%] lg:left-[8%] lg:w-[100%]"
         />
         <Phone

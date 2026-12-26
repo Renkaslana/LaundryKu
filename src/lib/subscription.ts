@@ -1,4 +1,6 @@
 import type { SubscriptionStatus } from "@/generated/prisma/enums";
+import { formatRupiah } from "./format";
+import type { PlanInput } from "./schemas";
 
 const DAY = 86_400_000;
 /** §7.6: masih bisa dipakai penuh selama ini setelah berakhir, lalu mode baca saja. */
@@ -55,6 +57,18 @@ export const subscriptionPrice = (priceMonthly: number, months: number) =>
 export const periodDays = (months: number) =>
   months === 12 ? 365 : months * 30;
 
+/** Tambahan hari oleh admin: dari tanggal berakhir, atau dari sekarang jika sudah lewat. */
+export function extendedEnd(
+  { status, endsAt }: { status: SubscriptionStatus; endsAt: Date },
+  days: number,
+  now = new Date(),
+) {
+  const isOpen = ["trial", "active"].includes(
+    effectiveStatus({ status, endsAt }, now),
+  );
+  return new Date((isOpen ? endsAt : now).getTime() + days * DAY);
+}
+
 /**
  * Tanggal berakhir baru. Sisa hari tidak hangus; jika pindah antar paket berbayar, sisanya
  * dikonversi menurut harga (20 hari Basic = 10 hari Pro).
@@ -81,5 +95,34 @@ export function renewedEnd({
   }
   return new Date(
     now.getTime() + Math.round(remaining) + periodDays(months) * DAY,
+  );
+}
+
+export type PlanChanges = Record<string, { from: string; to: string }>;
+
+/**
+ * Yang berubah pada paket, dalam kalimat siap baca. Dipakai konfirmasi sebelum menyimpan dan
+ * riwayatnya, jadi yang disetujui admin sama dengan yang tercatat.
+ */
+export function planChanges(before: PlanInput, after: PlanInput): PlanChanges {
+  const yesNo = (on: boolean) => (on ? "ya" : "tidak");
+  const describe = (plan: PlanInput) => ({
+    "Harga per bulan": formatRupiah(Number(plan.priceMonthly)),
+    "Batas kasir aktif": plan.maxCashiers
+      ? String(Number(plan.maxCashiers))
+      : "tidak terbatas",
+    ...Object.fromEntries(
+      (Object.keys(PLAN_FEATURES) as PlanFeature[]).map((key) => [
+        PLAN_FEATURES[key],
+        yesNo(plan.features[key]),
+      ]),
+    ),
+    "Bisa dipilih pemilik laundry": yesNo(plan.isActive),
+  });
+  const old: Record<string, string> = describe(before);
+  return Object.fromEntries(
+    Object.entries(describe(after))
+      .filter(([label, to]) => old[label] !== to)
+      .map(([label, to]) => [label, { from: old[label]!, to }]),
   );
 }

@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  laundriesHref,
+  laundryState,
+  parseLaundryFilters,
+} from "@/lib/laundry-list";
+import {
   effectiveStatus,
+  extendedEnd,
   isReadOnlyStatus,
+  planChanges,
   renewedEnd,
   subscriptionPrice,
 } from "@/lib/subscription";
@@ -90,4 +97,61 @@ it("pengingat H-7, H-3, H-0", () => {
     0,
     undefined,
   ]);
+});
+
+describe("extendedEnd", () => {
+  it("menambah dari tanggal berakhir, atau dari sekarang jika sudah lewat", () => {
+    const from = (status: "trial" | "active" | "expired", days: number) =>
+      extendedEnd({ status, endsAt: inDays(days) }, 30, now);
+    expect(from("trial", 5)).toEqual(inDays(35));
+    expect(from("active", 5)).toEqual(inDays(35));
+    expect(from("active", -1)).toEqual(inDays(30)); // masa tenggang
+    expect(from("expired", -40)).toEqual(inDays(30));
+  });
+});
+
+describe("planChanges", () => {
+  const plan = {
+    priceMonthly: "100000",
+    maxCashiers: "",
+    isActive: true,
+    features: { fullReports: true, export: true, autoReminders: true },
+  };
+  it("hanya yang berubah", () => {
+    expect(planChanges(plan, { ...plan })).toEqual({});
+    expect(
+      planChanges(plan, { ...plan, priceMonthly: "10000", maxCashiers: "3" }),
+    ).toEqual({
+      "Harga per bulan": { from: "Rp100.000", to: "Rp10.000" },
+      "Batas kasir aktif": { from: "tidak terbatas", to: "3" },
+    });
+  });
+});
+
+describe("daftar laundry admin", () => {
+  const base = { suspended: false, verified: true, paid: false } as const;
+  it.each([
+    [{ ...base, status: "trial" }, "trial"],
+    [{ ...base, status: "active" }, "active"],
+    // Masa tenggang masih bisa dipakai, jadi ikut keadaan sebelumnya.
+    [{ ...base, status: "grace" }, "trial"],
+    [{ ...base, status: "grace", paid: true }, "active"],
+    [{ ...base, status: "expired", paid: true }, "expired"],
+    [{ ...base, status: undefined }, "expired"],
+    [{ ...base, status: "trial", verified: false }, "unverified"],
+    [{ ...base, status: "active", suspended: true }, "suspended"],
+  ] as const)("%o = %s", (laundry, expected) => {
+    expect(laundryState(laundry)).toBe(expected);
+  });
+
+  it("filter dari alamat dibaca kembali sama, nilai aneh diabaikan", () => {
+    const filters = { q: "a&b", view: "trial", sort: "ends" } as const;
+    const url = new URL(laundriesHref(filters, 2), "http://x");
+    expect(parseLaundryFilters(Object.fromEntries(url.searchParams))).toEqual(
+      filters,
+    );
+    expect(
+      parseLaundryFilters({ status: "toString", sort: ["ends"], q: 1 }),
+    ).toEqual({ q: "", view: "", sort: "" });
+  });
 });

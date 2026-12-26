@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/masuk">) {
   const { error } = await searchParams;
   if (!error) return null;
   return (
-    <p role="status" className="bg-tone-blue-soft mb-5 rounded-xl p-3 text-sm">
+    <p role="status" className="bg-selected mb-5 rounded-xl p-3 text-sm">
       Tautan verifikasi tidak berlaku lagi. Masuk dengan email dan password
       Anda, kami kirim tautan baru.
     </p>

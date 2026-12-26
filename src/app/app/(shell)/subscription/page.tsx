@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import type { SubscriptionPaymentStatus } from "@/generated/prisma/enums";
 import { PageHeader } from "@/components/app/page-header";
 import { RenewalForm } from "@/components/app/renewal-form";
 import { Section } from "@/components/app/section";
 import { Button } from "@/components/ui/button";
+import { type Column, DataList } from "@/components/ui/data-list";
+import { StatStrip } from "@/components/ui/stat-strip";
 import { formatDate, formatRupiah } from "@/lib/format";
 import {
   GRACE_DAYS,
@@ -16,6 +19,43 @@ import { currentSubscription, planHasFeature } from "@/server/plan";
 import { requireTenantPage } from "@/server/tenant";
 
 export const metadata: Metadata = { title: "Langganan" };
+
+type Row = {
+  id: string;
+  date: string;
+  plan: string;
+  amount: string;
+  status: SubscriptionPaymentStatus;
+  note: string | null;
+};
+
+const COLUMNS: Column<Row>[] = [
+  { key: "tanggal", header: "Dikirim", card: "detail", cell: (p) => p.date },
+  { key: "paket", header: "Paket", card: "title", cell: (p) => p.plan },
+  {
+    key: "status",
+    header: "Status",
+    card: "detail",
+    cell: (p) => (
+      <span
+        className={
+          p.status === "rejected" ? "text-destructive break-words" : undefined
+        }
+      >
+        {PAYMENT_STATUS_LABELS[p.status]}
+        {p.status === "rejected" && p.note && `: ${p.note}`}
+      </span>
+    ),
+  },
+  {
+    key: "jumlah",
+    header: "Jumlah",
+    card: "side",
+    align: "right",
+    className: "whitespace-nowrap",
+    cell: (p) => <span className="font-semibold">{p.amount}</span>,
+  },
+];
 
 export default async function SubscriptionPage() {
   const { db } = await requireTenantPage("owner");
@@ -42,23 +82,27 @@ export default async function SubscriptionPage() {
       <PageHeader title="Langganan" />
       <div className="space-y-6">
         {subscription && status && (
-          <dl className="bg-card shadow-card grid grid-cols-2 gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-3 sm:p-6">
-            <Fact label="Paket">
-              {status === "trial"
-                ? "Masa coba (fitur Pro)"
-                : subscription.plan.name}
-            </Fact>
-            <Fact label="Status">{SUBSCRIPTION_LABELS[status]}</Fact>
-            <Fact
-              label={
-                status === "trial" || status === "active"
-                  ? "Berlaku sampai"
-                  : "Berakhir"
-              }
-            >
-              {formatDate(subscription.endsAt)}
-            </Fact>
-          </dl>
+          <StatStrip
+            label="Langganan sekarang"
+            items={[
+              {
+                label: "Paket",
+                value: status === "trial" ? "Pro" : subscription.plan.name,
+                note:
+                  status === "trial"
+                    ? "Semua fitur selama masa coba"
+                    : undefined,
+              },
+              { label: "Status", value: SUBSCRIPTION_LABELS[status] },
+              {
+                label:
+                  status === "trial" || status === "active"
+                    ? "Berlaku sampai"
+                    : "Berakhir",
+                value: formatDate(subscription.endsAt),
+              },
+            ]}
+          />
         )}
 
         {pending ? (
@@ -73,12 +117,25 @@ export default async function SubscriptionPage() {
             </Button>
           </Section>
         ) : canPay && plans.length > 0 ? (
-          <Section
-            title="Perpanjang"
-            description={`Sisa hari tidak hangus. Jika pindah paket, sisanya dihitung ulang menurut harga. Setelah berakhir, ada tenggang ${GRACE_DAYS} hari.`}
-          >
+          <section aria-labelledby="perpanjang" className="space-y-3">
+            <div>
+              <h2 id="perpanjang" className="font-bold">
+                Perpanjang
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                {`Sisa hari tidak hangus. Jika pindah paket, sisanya dihitung ulang menurut harga. Setelah berakhir, ada tenggang ${GRACE_DAYS} hari.`}
+              </p>
+            </div>
             <RenewalForm
-              currentPlanId={String(subscription?.plan.id ?? "")}
+              now={new Date()}
+              current={
+                subscription && {
+                  planId: String(subscription.plan.id),
+                  status: subscription.status,
+                  endsAt: subscription.endsAt,
+                  price: Number(subscription.plan.priceMonthly),
+                }
+              }
               billing={billing}
               plans={plans.map((plan) => ({
                 id: String(plan.id),
@@ -97,7 +154,7 @@ export default async function SubscriptionPage() {
                 ],
               }))}
             />
-          </Section>
+          </section>
         ) : (
           <Section
             title="Perpanjang"
@@ -109,31 +166,23 @@ export default async function SubscriptionPage() {
 
         {payments.length > 0 && (
           <section aria-labelledby="history">
-            <h2 id="history" className="mb-3 font-semibold">
+            <h2 id="history" className="mb-3 font-bold">
               Riwayat pembayaran
             </h2>
-            <ul className="bg-card shadow-card divide-y rounded-xl border tabular-nums">
-              {payments.map((p) => (
-                <li
-                  key={String(p.id)}
-                  className="flex items-start justify-between gap-4 p-4"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">
-                      {p.plan.name} {p.months} bulan
-                    </span>
-                    <span className="text-muted-foreground block text-sm break-words">
-                      {formatDate(p.createdAt)},{" "}
-                      {PAYMENT_STATUS_LABELS[p.status].toLowerCase()}
-                      {p.status === "rejected" && p.note && `: ${p.note}`}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-semibold">
-                    {formatRupiah(p.amount.toFixed(0))}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <DataList
+              label="Riwayat pembayaran"
+              columns={COLUMNS}
+              rows={payments.map((p) => ({
+                id: String(p.id),
+                date: formatDate(p.createdAt),
+                plan: `${p.plan.name} ${p.months} bulan`,
+                amount: formatRupiah(p.amount.toFixed(0)),
+                status: p.status,
+                note: p.note,
+              }))}
+              rowKey={(p) => p.id}
+              empty={null}
+            />
           </section>
         )}
         {support && (
@@ -143,7 +192,7 @@ export default async function SubscriptionPage() {
               href={support}
               target="_blank"
               rel="noreferrer"
-              className="text-primary font-medium underline"
+              className="text-primary-strong inline-block py-3 font-semibold underline underline-offset-4"
             >
               Chat admin LaundryKu
             </a>
@@ -151,20 +200,5 @@ export default async function SubscriptionPage() {
         )}
       </div>
     </>
-  );
-}
-
-function Fact({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="text-lg font-semibold">{children}</dd>
-    </div>
   );
 }

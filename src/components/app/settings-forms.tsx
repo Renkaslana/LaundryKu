@@ -2,54 +2,89 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { type FieldValues, useForm, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import { NativeSelectOption } from "@/components/ui/native-select";
 import { formatPhone } from "@/lib/phone";
 import {
   type BankInput,
   bankSchema,
   type ProfileInput,
   profileSchema,
-  type ReceiptInput,
-  receiptSchema,
 } from "@/lib/schemas";
 import {
   updateBank,
   updateImage,
   updateProfile,
-  updateReceipt,
 } from "@/server/actions/settings";
 import {
   callAction,
-  SelectField,
   SubmitButton,
   submitTo,
   TextareaField,
   TextField,
 } from "./form";
+import { useUnsaved } from "./unsaved";
 
 type FormProps<T> = {
   values: T;
   submitLabel?: string;
   onSaved?: () => void;
+  /** Tombol simpan baru muncul saat ada perubahan. */
+  saveBar?: boolean;
 };
 
-const notifySaved = () => toast.success("Tersimpan");
+export const notifySaved = () => toast.success("Tersimpan");
+
+/** Menempel di atas menu bawah HP atau dasar layar selama ada isian yang belum disimpan. */
+export function SaveBar<T extends FieldValues>({
+  form,
+}: {
+  form: UseFormReturn<T>;
+}) {
+  const { isDirty, isSubmitting } = form.formState;
+  if (!isDirty) return null;
+  return (
+    <div className="bg-card shadow-pop sticky bottom-20 z-20 flex flex-wrap items-center gap-2 rounded-lg border p-3 md:bottom-4">
+      <p role="status" className="mr-auto text-sm font-semibold max-sm:w-full">
+        Ada perubahan yang belum disimpan
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        className="max-sm:flex-1"
+        disabled={isSubmitting}
+        onClick={() => form.reset()}
+      >
+        Batalkan
+      </Button>
+      <SubmitButton form={form} className="max-sm:flex-1">
+        Simpan
+      </SubmitButton>
+    </div>
+  );
+}
 
 export function ProfileForm({
   values,
-  submitLabel = "Simpan profil",
+  submitLabel = "Simpan",
   onSaved = notifySaved,
+  saveBar,
 }: FormProps<ProfileInput>) {
   const form = useForm<ProfileInput>({
     resolver: zodResolver(profileSchema),
     defaultValues: { ...values, phone: formatPhone(values.phone) },
   });
+  useUnsaved(form.formState.isDirty);
   return (
-    <form noValidate onSubmit={submitTo(form, updateProfile, onSaved)}>
+    <form
+      noValidate
+      onSubmit={submitTo(form, updateProfile, () => {
+        form.reset(form.getValues()); // yang tersimpan menjadi patokan baru
+        onSaved();
+      })}
+    >
       <FieldGroup>
         <TextField form={form} name="name" label="Nama laundry" />
         <TextField
@@ -65,9 +100,13 @@ export function ProfileForm({
           label="Jam operasional"
           placeholder="Senin–Sabtu, 08.00–20.00"
         />
-        <SubmitButton form={form} className="sm:self-start">
-          {submitLabel}
-        </SubmitButton>
+        {saveBar ? (
+          <SaveBar form={form} />
+        ) : (
+          <SubmitButton form={form} className="sm:self-start">
+            {submitLabel}
+          </SubmitButton>
+        )}
       </FieldGroup>
     </form>
   );
@@ -75,15 +114,23 @@ export function ProfileForm({
 
 export function BankForm({
   values,
-  submitLabel = "Simpan rekening",
+  submitLabel = "Simpan",
   onSaved = notifySaved,
+  saveBar,
 }: FormProps<BankInput>) {
   const form = useForm<BankInput>({
     resolver: zodResolver(bankSchema),
     defaultValues: values,
   });
+  useUnsaved(form.formState.isDirty);
   return (
-    <form noValidate onSubmit={submitTo(form, updateBank, onSaved)}>
+    <form
+      noValidate
+      onSubmit={submitTo(form, updateBank, () => {
+        form.reset(form.getValues()); // yang tersimpan menjadi patokan baru
+        onSaved();
+      })}
+    >
       <FieldGroup>
         <TextField
           form={form}
@@ -103,48 +150,13 @@ export function BankForm({
           label="Atas nama"
           autoComplete="off"
         />
-        <SubmitButton form={form} className="sm:self-start">
-          {submitLabel}
-        </SubmitButton>
-      </FieldGroup>
-    </form>
-  );
-}
-
-export function ReceiptForm({ values }: FormProps<ReceiptInput>) {
-  const form = useForm<ReceiptInput>({
-    resolver: zodResolver(receiptSchema),
-    defaultValues: values,
-  });
-  const prefix =
-    useWatch({ control: form.control, name: "invoicePrefix" })
-      .trim()
-      .toUpperCase() || "LD";
-  return (
-    <form noValidate onSubmit={submitTo(form, updateReceipt, notifySaved)}>
-      <FieldGroup>
-        <TextField
-          form={form}
-          name="invoicePrefix"
-          label="Awalan kode nota"
-          description={`Contoh kode: ${prefix}-2701-0001`}
-          maxLength={10}
-        />
-        <SelectField form={form} name="weightRounding" label="Pembulatan berat">
-          <NativeSelectOption value="0.1">Per 0,1 kg</NativeSelectOption>
-          <NativeSelectOption value="0.5">Per 0,5 kg</NativeSelectOption>
-          <NativeSelectOption value="1">Per 1 kg</NativeSelectOption>
-        </SelectField>
-        <TextareaField
-          form={form}
-          name="receiptFooter"
-          label="Catatan di bawah nota"
-          rows={3}
-          placeholder="Cucian lebih dari 30 hari bukan tanggung jawab kami."
-        />
-        <SubmitButton form={form} className="sm:self-start">
-          Simpan pengaturan nota
-        </SubmitButton>
+        {saveBar ? (
+          <SaveBar form={form} />
+        ) : (
+          <SubmitButton form={form} className="sm:self-start">
+            {submitLabel}
+          </SubmitButton>
+        )}
       </FieldGroup>
     </form>
   );
@@ -176,7 +188,7 @@ export function ImageUpload({
 
   return (
     <div className="flex items-center gap-4">
-      <div className="bg-secondary text-muted-foreground flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center text-xs">
+      <div className="bg-secondary text-muted-foreground flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border text-center text-sm">
         {imageKey ? (
           // eslint-disable-next-line @next/next/no-img-element -- sudah dikompres saat upload
           <img
@@ -189,7 +201,7 @@ export function ImageUpload({
         )}
       </div>
       <div className="min-w-0 space-y-2">
-        <p className="font-medium">{label}</p>
+        <p className="font-semibold">{label}</p>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"

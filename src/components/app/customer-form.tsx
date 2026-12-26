@@ -8,8 +8,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -38,7 +40,7 @@ export function CustomerDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent variant="sheet">
         <DialogHeader>
           <DialogTitle>
             {customer ? "Ubah pelanggan" : "Tambah pelanggan"}
@@ -99,6 +101,7 @@ function CustomerForm({
   return (
     <form
       noValidate
+      className="flex min-h-0 flex-col"
       onSubmit={submitTo(
         form,
         (values) => saveCustomer(customer?.id ?? null, values),
@@ -108,38 +111,42 @@ function CustomerForm({
         },
       )}
     >
-      <FieldGroup>
-        <TextField form={form} name="name" label="Nama" autoComplete="off" />
-        <TextField
-          form={form}
-          name="phone"
-          label="Nomor WhatsApp"
-          type="tel"
-          autoComplete="off"
-          placeholder="0812 3456 7890"
-        />
-        <TextareaField
-          form={form}
-          name="address"
-          label="Alamat (opsional)"
-          rows={2}
-        />
-        <TextareaField
-          form={form}
-          name="notes"
-          label="Catatan (opsional)"
-          rows={2}
-        />
-        <label className="flex min-h-11 items-center gap-3">
-          <input
-            type="checkbox"
-            className="accent-primary size-4"
-            {...form.register("waOptOut")}
+      <DialogBody>
+        <FieldGroup>
+          <TextField form={form} name="name" label="Nama" autoComplete="off" />
+          <TextField
+            form={form}
+            name="phone"
+            label="Nomor WhatsApp"
+            type="tel"
+            autoComplete="off"
+            placeholder="0812 3456 7890"
           />
-          Jangan kirim WhatsApp ke pelanggan ini
-        </label>
+          <TextareaField
+            form={form}
+            name="address"
+            label="Alamat (opsional)"
+            rows={2}
+          />
+          <TextareaField
+            form={form}
+            name="notes"
+            label="Catatan (opsional)"
+            rows={2}
+          />
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              className="accent-primary size-4"
+              {...form.register("waOptOut")}
+            />
+            Jangan kirim WhatsApp ke pelanggan ini
+          </label>
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
         <SubmitButton form={form}>Simpan pelanggan</SubmitButton>
-      </FieldGroup>
+      </DialogFooter>
     </form>
   );
 }

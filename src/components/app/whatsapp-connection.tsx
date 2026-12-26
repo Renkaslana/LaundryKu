@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -91,7 +92,7 @@ function TokenForm() {
               href="https://fonnte.com"
               target="_blank"
               rel="noreferrer"
-              className="text-primary font-medium underline underline-offset-4"
+              className="text-primary-strong font-semibold underline underline-offset-4"
             >
               fonnte.com
             </a>{" "}
@@ -265,20 +266,25 @@ function RemoveButton() {
               LaundryKu. Akun Fonnte Anda tidak berubah.
             </DialogDescription>
           </DialogHeader>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={() =>
-              startTransition(async () => {
-                const result = await callAction(removeWhatsApp);
-                if (result.ok) toast.success("Sambungan dihapus");
-                else toast.error(result.error);
-                setOpen(false);
-              })
-            }
-          >
-            {pending ? "Memproses…" : "Hapus sambungan"}
-          </Button>
+          <DialogFooter>
+            <Button variant="outline" autoFocus onClick={() => setOpen(false)}>
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const result = await callAction(removeWhatsApp);
+                  if (result.ok) toast.success("Sambungan dihapus");
+                  else toast.error(result.error);
+                  setOpen(false);
+                })
+              }
+            >
+              {pending ? "Memproses…" : "Hapus sambungan"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
