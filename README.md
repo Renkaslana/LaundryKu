@@ -16,9 +16,9 @@ Satu sistem dipakai banyak laundry dengan cara berlangganan (SaaS multi-tenant),
 
 ![Halaman masuk LaundryKu dengan foto ruang laundry dan form login](docs/images/halaman-masuk.webp)
 
-**Laporan pemilik laundry**
+**Beranda pemilik laundry**
 
-![Halaman laporan LaundryKu di laptop](src/components/marketing/images/laporan-lebar.webp)
+![Beranda pemilik laundry dengan uang masuk, jumlah order per status, dan daftar yang perlu ditangani](docs/images/beranda-pemilik.webp)
 
 ## Siapa yang memakai
 
