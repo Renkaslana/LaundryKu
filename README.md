@@ -2,7 +2,15 @@
 
 Aplikasi web untuk mengelola usaha laundry kiloan: catat order, kirim nota lewat WhatsApp, pantau status cucian, dan lihat laporan uang masuk dari HP maupun laptop.
 
+## Tampilan
+
+**Landing page**
+
 ![Bagian hero landing page LaundryKu](docs/images/landing-hero.webp)
+
+**Halaman masuk**
+
+![Halaman masuk LaundryKu dengan foto ruang laundry dan form login](docs/images/halaman-masuk.webp)
 
 ## Fitur
 
