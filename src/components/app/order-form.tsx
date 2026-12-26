@@ -265,7 +265,7 @@ function Section({
     <section
       aria-label={title}
       data-error={error ? "" : undefined}
-      className="bg-card space-y-3 rounded-xl border p-4 sm:p-6"
+      className="bg-card shadow-card space-y-3 rounded-xl border p-4 sm:p-6"
     >
       <h2 className="font-semibold">{title}</h2>
       {children}

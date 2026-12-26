@@ -4,6 +4,7 @@ import { ChevronRight, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPhone } from "@/lib/phone";
@@ -99,13 +100,14 @@ export function CustomersManager({
                 Tidak ada pelanggan yang cocok dengan “{query}”.
               </EmptyState>
             ) : (
-              <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+              <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
                 {customers.map((customer) => (
                   <li key={customer.id}>
                     <Link
                       href={`/app/customers/${customer.id}`}
                       className="hover:bg-secondary focus-visible:ring-ring/50 flex items-center gap-3 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
                     >
+                      <Avatar name={customer.name} />
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium break-words">
                           {customer.name}

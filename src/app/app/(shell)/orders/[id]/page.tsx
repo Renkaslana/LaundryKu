@@ -97,7 +97,7 @@ export default async function OrderPage({
         }
       />
       <div className="space-y-6">
-        <section className="bg-card space-y-4 rounded-xl border p-4 sm:p-6">
+        <section className="bg-card shadow-card space-y-4 rounded-xl border p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StatusBadge status={order.status} />
             {editable && (
@@ -110,7 +110,7 @@ export default async function OrderPage({
           {canWrite && <StatusActions id={orderId} status={order.status} />}
         </section>
 
-        <section className="bg-card rounded-xl border p-4 sm:p-6">
+        <section className="bg-card shadow-card rounded-xl border p-4 sm:p-6">
           <Link
             href={`/app/customers/${order.customer.id}`}
             className="font-semibold break-words underline-offset-4 hover:underline"
@@ -159,7 +159,7 @@ export default async function OrderPage({
         </section>
 
         {order.status !== "cancelled" && (
-          <section className="bg-card space-y-4 rounded-xl border p-4 sm:p-6">
+          <section className="bg-card shadow-card space-y-4 rounded-xl border p-4 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <h2 className="font-semibold">Pembayaran</h2>
               <PaymentLabel status={order.paymentStatus} />
@@ -222,7 +222,7 @@ export default async function OrderPage({
         )}
 
         {(device || notifications.length > 0) && (
-          <section className="bg-card space-y-4 rounded-xl border p-4 sm:p-6">
+          <section className="bg-card shadow-card space-y-4 rounded-xl border p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">WhatsApp</h2>
               {canSend && <SendReceiptButton orderId={orderId} />}
@@ -249,7 +249,7 @@ export default async function OrderPage({
           </section>
         )}
 
-        <section className="bg-card rounded-xl border p-4 sm:p-6">
+        <section className="bg-card shadow-card rounded-xl border p-4 sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Riwayat status</h2>
             <CopyButton text={statusUrl(order.publicToken)}>

@@ -73,7 +73,7 @@ export function TemplateCard({ event, values, laundry }: Props) {
 
 function Preview({ body, laundry }: { body: string } & Pick<Props, "laundry">) {
   return (
-    <p className="bg-status-done/10 max-w-prose rounded-lg p-3 break-words whitespace-pre-line">
+    <p className="bg-tone-green-soft max-w-prose rounded-lg p-3 break-words whitespace-pre-line">
       {renderTemplate(body, {
         ...SAMPLE_VARIABLES,
         laundry: laundry.name,

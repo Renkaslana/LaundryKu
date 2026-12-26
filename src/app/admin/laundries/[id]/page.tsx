@@ -92,7 +92,7 @@ export default async function LaundryPage({
           planId={String(subscription?.plan.id ?? plans[0]?.id ?? "")}
           plans={plans.map((p) => ({ id: String(p.id), name: p.name }))}
         />
-        <dl className="bg-card grid gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-2 sm:p-6">
+        <dl className="bg-card shadow-card grid gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-2 sm:p-6">
           {facts.map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-muted-foreground text-sm">{label}</dt>
@@ -154,7 +154,7 @@ function List({
       {children.length === 0 ? (
         <p className="text-muted-foreground text-sm">{empty}</p>
       ) : (
-        <ul className="bg-card divide-y rounded-xl border tabular-nums">
+        <ul className="bg-card shadow-card divide-y rounded-xl border tabular-nums">
           {children}
         </ul>
       )}

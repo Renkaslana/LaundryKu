@@ -42,7 +42,7 @@ export default async function SubscriptionPage() {
       <PageHeader title="Langganan" />
       <div className="space-y-6">
         {subscription && status && (
-          <dl className="bg-card grid grid-cols-2 gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-3 sm:p-6">
+          <dl className="bg-card shadow-card grid grid-cols-2 gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-3 sm:p-6">
             <Fact label="Paket">
               {status === "trial"
                 ? "Masa coba (fitur Pro)"
@@ -112,7 +112,7 @@ export default async function SubscriptionPage() {
             <h2 id="history" className="mb-3 font-semibold">
               Riwayat pembayaran
             </h2>
-            <ul className="bg-card divide-y rounded-xl border tabular-nums">
+            <ul className="bg-card shadow-card divide-y rounded-xl border tabular-nums">
               {payments.map((p) => (
                 <li
                   key={String(p.id)}

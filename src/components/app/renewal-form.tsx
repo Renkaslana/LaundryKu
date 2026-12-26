@@ -78,7 +78,7 @@ export function RenewalForm({
               key={p.id}
               className={cn(
                 "has-focus-visible:ring-ring/50 flex cursor-pointer gap-3 rounded-lg border p-4 has-focus-visible:ring-[3px]",
-                p.id === planId && "border-primary bg-primary/5",
+                p.id === planId && "border-primary bg-tone-blue-soft",
               )}
             >
               <input
@@ -140,7 +140,7 @@ export function RenewalForm({
                 className={cn(
                   "has-focus-visible:ring-ring/50 flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium has-focus-visible:ring-[3px]",
                   m === method
-                    ? "border-primary bg-primary/8 text-primary"
+                    ? "border-primary bg-tone-blue-soft text-tone-blue-ink"
                     : "hover:bg-secondary",
                 )}
               >

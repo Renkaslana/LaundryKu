@@ -43,8 +43,8 @@ export function SubscriptionBanner({
       className={cn(
         "mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4",
         isReadOnly
-          ? "border-destructive/30 bg-destructive/5"
-          : "border-warning/40 bg-warning/10",
+          ? "border-destructive/30 bg-status-cancelled-soft"
+          : "border-warning/50 bg-payment-partial-soft",
       )}
     >
       <CircleAlert

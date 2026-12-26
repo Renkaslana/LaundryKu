@@ -1,6 +1,6 @@
 # Status LaundryKu
 
-Diperiksa 26 Desember 2026 terhadap [PRD_LaundryKu.md](../PRD_LaundryKu.md), dengan membaca kode, menjalankan semua tes, dan membuka aplikasi di komputer ini. Tidak ada kode yang diubah.
+Diperiksa 26 Desember 2026 terhadap [PRD.md](PRD.md) versi 1.1, dengan membaca kode, menjalankan semua tes, dan membuka aplikasi di komputer ini. Tidak ada kode yang diubah.
 
 ## Ringkasan
 

@@ -121,7 +121,7 @@ function PaymentForm({
             {(Object.keys(METHOD_LABELS) as PaymentMethod[]).map((value) => (
               <label
                 key={value}
-                className="has-checked:border-primary has-checked:bg-primary/8 has-checked:text-primary has-focus-visible:ring-ring/50 hover:bg-secondary flex h-12 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium has-focus-visible:ring-[3px]"
+                className="has-checked:border-primary has-checked:bg-tone-blue-soft has-checked:text-tone-blue-ink has-focus-visible:ring-ring/50 hover:bg-secondary flex h-12 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium has-focus-visible:ring-[3px]"
               >
                 <input
                   type="radio"

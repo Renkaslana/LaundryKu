@@ -1,25 +1,39 @@
+import {
+  CircleCheck,
+  CircleX,
+  Inbox,
+  type LucideIcon,
+  PackageCheck,
+  Shirt,
+  WashingMachine,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { STATUS_LABELS } from "@/lib/order-status";
-import { cn } from "@/lib/utils";
 
-const COLORS: Record<OrderStatus, string> = {
-  received: "text-status-received bg-status-received/10",
-  washing: "text-status-washing bg-status-washing/10",
-  ironing: "text-status-ironing bg-status-ironing/10",
-  done: "text-status-done bg-status-done/10",
-  picked_up: "text-status-picked-up bg-status-picked-up/15",
-  cancelled: "text-status-cancelled bg-status-cancelled/10",
+const STYLES: Record<OrderStatus, { icon: LucideIcon; color: string }> = {
+  received: {
+    icon: Inbox,
+    color: "bg-status-received-soft text-status-received",
+  },
+  washing: {
+    icon: WashingMachine,
+    color: "bg-status-washing-soft text-status-washing",
+  },
+  ironing: { icon: Shirt, color: "bg-status-ironing-soft text-status-ironing" },
+  done: { icon: CircleCheck, color: "bg-status-done-soft text-status-done" },
+  picked_up: { icon: PackageCheck, color: "bg-status-picked-up text-white" },
+  cancelled: {
+    icon: CircleX,
+    color: "bg-status-cancelled-soft text-status-cancelled",
+  },
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
+  const { icon, color } = STYLES[status];
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 rounded-md px-2 py-0.5 text-sm font-medium",
-        COLORS[status],
-      )}
-    >
+    <Badge icon={icon} className={color}>
       {STATUS_LABELS[status]}
-    </span>
+    </Badge>
   );
 }

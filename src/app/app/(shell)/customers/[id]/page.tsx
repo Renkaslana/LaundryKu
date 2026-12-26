@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, ReceiptText, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import { EditCustomerButton } from "@/components/app/customer-form";
 import { EmptyState, PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/ui/stat-card";
 import { formatRupiah } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { idSchema } from "@/lib/schemas";
@@ -72,19 +73,28 @@ export default async function CustomerPage({
         }
       />
       {(customer.address || customer.notes) && (
-        <div className="bg-card mb-6 space-y-1 rounded-xl border p-4 break-words whitespace-pre-line">
+        <div className="bg-card shadow-card mb-6 space-y-1 rounded-xl border p-4 break-words whitespace-pre-line">
           {customer.address && <p>{customer.address}</p>}
           {customer.notes && (
             <p className="text-muted-foreground">{customer.notes}</p>
           )}
         </div>
       )}
-      <dl className="mb-6 grid grid-cols-2 gap-4">
-        <Stat label="Total belanja">
-          {formatRupiah(stats._sum.total?.toFixed(0) ?? "0")}
-        </Stat>
-        <Stat label="Jumlah order">{stats._count}</Stat>
-      </dl>
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4">
+        <StatCard
+          label="Total belanja"
+          value={formatRupiah(stats._sum.total?.toFixed(0) ?? "0")}
+          icon={Wallet}
+          tone="teal"
+          className="max-sm:[&_.text-2xl]:text-lg"
+        />
+        <StatCard
+          label="Jumlah order"
+          value={stats._count}
+          icon={ReceiptText}
+          tone="blue"
+        />
+      </div>
       <h2 className="mb-3 font-semibold">
         {orders.length === RECENT
           ? `${RECENT} order terakhir`
@@ -95,7 +105,7 @@ export default async function CustomerPage({
           Order pelanggan ini akan muncul di sini.
         </EmptyState>
       ) : (
-        <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+        <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
           {orders.map((order) => {
             const row = toOrderRow(order, now);
             return (
@@ -121,20 +131,5 @@ export default async function CustomerPage({
         </ul>
       )}
     </>
-  );
-}
-
-function Stat({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="bg-card rounded-xl border p-4">
-      <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="text-xl font-bold tabular-nums">{children}</dd>
-    </div>
   );
 }

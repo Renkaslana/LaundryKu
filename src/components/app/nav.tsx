@@ -4,6 +4,7 @@ import {
   ChartColumn,
   CreditCard,
   House,
+  type LucideIcon,
   Menu,
   ReceiptText,
   Settings,
@@ -38,6 +39,26 @@ const SETTINGS = {
   icon: Settings,
 };
 
+/** Di bar bawah, menu yang aktif ikonnya berlatar biru. */
+function NavIcon({
+  icon: Icon,
+  filled,
+}: {
+  icon: LucideIcon;
+  filled: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex items-center justify-center rounded-full transition-colors duration-200",
+        filled && "bg-primary h-7 w-12 text-white",
+      )}
+    >
+      <Icon className="size-5" aria-hidden />
+    </span>
+  );
+}
+
 /** Bar bawah hanya muat lima; sisanya masuk "Lainnya". */
 const CASHIER_ITEMS = [HOME, ORDERS, CUSTOMERS, SERVICES];
 const OWNER_ITEMS = [HOME, ORDERS, CUSTOMERS, REPORTS];
@@ -56,13 +77,17 @@ export function Nav({
     href === "/app" ? pathname === href : pathname.startsWith(href);
   const itemClass = (active: boolean) =>
     cn(
-      "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
+      "outline-none focus-visible:ring-[3px]",
       variant === "sidebar"
-        ? "hover:bg-secondary flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium"
-        : "flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium",
-      active
-        ? cn("text-primary", variant === "sidebar" && "bg-primary/8")
-        : "text-muted-foreground",
+        ? "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition-colors duration-200 focus-visible:ring-white/70"
+        : "focus-visible:ring-ring/50 flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold",
+      variant === "sidebar"
+        ? active
+          ? "text-primary bg-white shadow-sm"
+          : "text-band-muted hover:bg-white/10 hover:text-white"
+        : active
+          ? "text-primary"
+          : "text-muted-foreground",
     );
   const items = isOwner ? OWNER_ITEMS : CASHIER_ITEMS;
   const more = isOwner ? OWNER_MORE : [];
@@ -83,7 +108,10 @@ export function Nav({
             aria-current={isActive(href) ? "page" : undefined}
             className={itemClass(isActive(href))}
           >
-            <Icon className="size-5" aria-hidden />
+            <NavIcon
+              icon={Icon}
+              filled={variant === "bottom" && isActive(href)}
+            />
             {label}
           </Link>
         ),
@@ -93,7 +121,10 @@ export function Nav({
           <DropdownMenuTrigger
             className={itemClass(more.some(({ href }) => isActive(href)))}
           >
-            <Menu className="size-5" aria-hidden />
+            <NavIcon
+              icon={Menu}
+              filled={more.some(({ href }) => isActive(href))}
+            />
             Lainnya
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" side="top" className="w-52">

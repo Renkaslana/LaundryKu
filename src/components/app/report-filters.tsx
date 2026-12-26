@@ -48,7 +48,7 @@ export function ReportFilters({
               className={cn(
                 "flex h-11 shrink-0 items-center rounded-lg border px-3 text-sm font-medium",
                 active
-                  ? "border-primary bg-primary/8 text-primary"
+                  ? "border-primary bg-tone-blue-soft text-tone-blue-ink"
                   : "bg-card hover:bg-secondary",
               )}
             >

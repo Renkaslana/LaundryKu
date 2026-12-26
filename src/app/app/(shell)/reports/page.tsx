@@ -1,3 +1,4 @@
+import { Banknote, Landmark, QrCode, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExportButtons } from "@/components/app/export-buttons";
@@ -6,6 +7,8 @@ import { Pagination } from "@/components/app/pagination";
 import { reportHref } from "@/components/app/report-href";
 import { ReportFilters } from "@/components/app/report-filters";
 import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
+import { StatCard } from "@/components/ui/stat-card";
+import { PaymentMethod } from "@/generated/prisma/enums";
 import { METHOD_LABELS } from "@/lib/payment";
 import { presetPeriods, wibDay, wibMidnight } from "@/lib/period";
 import { currentSubscription, hasFeature } from "@/server/plan";
@@ -19,6 +22,12 @@ import {
 import { requireTenantPage } from "@/server/tenant";
 
 export const metadata: Metadata = { title: "Laporan" };
+
+const METHOD_STYLES = {
+  cash: { icon: Banknote, tone: "green" },
+  qris: { icon: QrCode, tone: "violet" },
+  transfer: { icon: Landmark, tone: "teal" },
+} as const;
 
 const PAGE_SIZE = 20;
 
@@ -66,39 +75,33 @@ export default async function ReportsPage({
         cashiers={receivers}
       />
       <div className="space-y-6">
-        <section
-          aria-labelledby="recap"
-          className="bg-card rounded-xl border p-4 tabular-nums sm:p-6"
-        >
-          <h2 id="recap" className="text-muted-foreground text-sm">
-            Uang diterima, {from === to ? from : `${from} sampai ${to}`}
-          </h2>
-          <p className="text-3xl font-bold">{formatRupiah(total.amount)}</p>
-          <p className="text-muted-foreground text-sm">
-            {total.count} pembayaran
-          </p>
-          <dl className="mt-4 divide-y border-t">
-            {Object.entries(METHOD_LABELS)
-              .filter(([m]) => !filter.method || filter.method === m)
-              .map(([method, label]) => {
-                const { count, amount } =
-                  methods[method as keyof typeof METHOD_LABELS];
-                return (
-                  <div
-                    key={method}
-                    className="flex items-baseline justify-between gap-4 py-3"
-                  >
-                    <dt>
-                      {label}{" "}
-                      <span className="text-muted-foreground text-sm">
-                        {count} kali
-                      </span>
-                    </dt>
-                    <dd className="font-semibold">{formatRupiah(amount)}</dd>
-                  </div>
-                );
-              })}
-          </dl>
+        <section aria-label="Uang diterima" className="space-y-3 lg:space-y-4">
+          <StatCard
+            label={`Uang diterima, ${from === to ? from : `${from} sampai ${to}`}`}
+            value={
+              <>
+                {formatRupiah(total.amount)}
+                <span className="text-muted-foreground block text-sm font-normal">
+                  {total.count} pembayaran
+                </span>
+              </>
+            }
+            icon={Wallet}
+            tone="blue"
+            size="large"
+          />
+          <div className="grid gap-3 sm:auto-cols-fr sm:grid-flow-col lg:gap-4">
+            {Object.values(PaymentMethod)
+              .filter((method) => !filter.method || filter.method === method)
+              .map((method) => (
+                <StatCard
+                  key={method}
+                  label={`${METHOD_LABELS[method]}, ${methods[method].count} kali`}
+                  value={formatRupiah(methods[method].amount)}
+                  {...METHOD_STYLES[method]}
+                />
+              ))}
+          </div>
         </section>
 
         {full && cashiers.length > 0 && (
@@ -106,7 +109,7 @@ export default async function ReportsPage({
             <h2 id="per-cashier" className="mb-3 font-semibold">
               Per penerima
             </h2>
-            <ul className="bg-card divide-y rounded-xl border tabular-nums">
+            <ul className="bg-card shadow-card divide-y rounded-xl border tabular-nums">
               {cashiers.map((c) => (
                 <li
                   key={c.id}
@@ -138,7 +141,7 @@ export default async function ReportsPage({
               Tidak ada pembayaran yang cocok dengan periode atau filter ini.
             </EmptyState>
           ) : (
-            <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+            <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
               {payments.map((p) => (
                 <li key={p.id}>
                   <Link
@@ -175,7 +178,7 @@ export default async function ReportsPage({
 
         <Link
           href="/app/payments/receivables"
-          className="bg-card hover:bg-secondary flex items-baseline justify-between gap-4 rounded-xl border p-4 tabular-nums"
+          className="bg-card hover:bg-secondary shadow-card flex items-baseline justify-between gap-4 rounded-xl border p-4 tabular-nums"
         >
           <span>
             <span className="block font-semibold">Laporan piutang</span>

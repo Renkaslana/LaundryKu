@@ -1,8 +1,10 @@
 # LaundryKu
 
-SaaS manajemen laundry kiloan (multi-tenant, PWA, Bahasa Indonesia). Sumber kebutuhan: [PRD_LaundryKu.md](PRD_LaundryKu.md); nomor § di bawah merujuk ke sana.
+SaaS manajemen laundry kiloan (multi-tenant, PWA, Bahasa Indonesia). Sumber kebutuhan: [docs/PRD.md](docs/PRD.md); nomor § di bawah merujuk ke sana.
 
-**Status:** Sprint 0 sampai 6 selesai (fondasi, auth, data master, onboarding, order, pembayaran, nota, halaman status publik, WhatsApp lewat Fonnte, dasbor, laporan dan ekspor, akun kasir, langganan, panel admin), kecuali PWA dari Sprint 6. Halaman depan (§16, bagian dari Sprint 7) juga selesai. Kerjakan per sprint sesuai §21, jangan mendahului sprint berikutnya. Fitur di §5.2 di luar MVP.
+**Status:** Sprint 0 sampai 6 selesai (fondasi, auth, data master, onboarding, order, pembayaran, nota, halaman status publik, WhatsApp lewat Fonnte, dasbor, laporan dan ekspor, akun kasir, langganan, panel admin), kecuali PWA dari Sprint 6. Halaman depan (§16, bagian dari Sprint 7) juga selesai. Fitur di §5.2 di luar MVP.
+
+**Sejak PRD 1.2 urutannya frontend-first (§21.1).** Backend yang sudah jadi dipertahankan (keputusan pemilik), tampilannya diganti. Tahap 1B selesai: design system, `/style-guide`, `src/types`, dan `src/data`. Kerjakan satu tahap §21.2 per permintaan, jangan mendahului.
 
 ## Perintah
 
@@ -59,6 +61,25 @@ pnpm db:migrate --name <nama>       # setelah mengubah schema.prisma
 | `src/components/app/form.tsx`                   | Field form dan `submitTo()`                                                                                                                                     |
 | `src/lib/`                                      | Kode murni: `schemas.ts` (Zod, dipakai client dan server), `order-calc.ts`, `order-status.ts`, `payment.ts`, `period.ts` (tanggal WIB), `phone.ts`, `format.ts` |
 | `tests/unit`, `tests/integration`               | Vitest; integrasi memakai Postgres sungguhan, bukan mock                                                                                                        |
+
+## Data mock (§21.1)
+
+- `src/types/`: bentuk semua tabel §13. Id string, uang rupiah bulat, waktu `Date`. Enum-nya harus sama dengan Prisma (dijaga `tests/unit/mock-data.test.ts`).
+- `src/data/mock/`: 5 layanan, 20 pelanggan, 60 order dalam 30 hari. Acak tetapi selalu sama, tanggalnya mengikuti hari ini, dan hidup di memori (kembali semula saat dimuat ulang).
+- `src/data/*.ts`: fungsi async `getOrders()`, `createOrder()`, `changeOrderStatus()`, dan lainnya. Hasil baca adalah salinan, dan aksi mengembalikan `ActionResult` yang sama dengan server action. Aturannya memakai kode `src/lib` yang sama dengan server.
+- Komponen tidak boleh mengimpor `@/data/mock`, dan `src/data` tidak boleh mengimpor `@/server`, `@/generated`, atau `next` (keduanya ditolak ESLint).
+- **Saat ini hanya `/style-guide` yang memakai `src/data`.** Layar `/app` dan `/admin` tetap membaca data asli lewat `src/server`; jangan dialihkan ke mock. Layar baru yang belum punya backend memakai `src/data`.
+
+## Design system (§17)
+
+Contoh hidup semua komponen: `/style-guide`. Tambahkan komponen baru ke sana.
+
+- **Tidak boleh putih polos.** Menu samping dan pita judul biru, kartu statistik berikon warna dengan gradien tipis. Warna hanya dari token `globals.css`, jangan menulis hex di komponen.
+- **Pita judul:** `PageHeader` menggambar pita yang turun ke belakang isi pertama, jadi isi pertama harus berlatar (kartu atau kolom isian). Induknya perlu `isolate overflow-x-clip` selebar layar. Pakai `plain` di halaman tanpa pita. Tombol di dalam `.band` otomatis dibalik warnanya.
+- **Kartu:** `Card`, `StatCard` (`tone`: blue, teal, green, amber, violet, rose), atau `Section`. Warna nada selalu dari `TONES`: `soft` untuk latar, `ink` untuk teks di atasnya. Teks abu-abu di atas `soft` kurang kontras.
+- **Badge:** `StatusBadge` (§17.2, berikon) dan `PaymentLabel` (tanpa ikon). Warna status tidak dipakai untuk hal lain.
+- **Tombol:** satu tombol utama per layar. Teks di atas toska harus gelap (`accent`), karena putih di atas #14B8A6 kurang kontras.
+- **Gerak:** pakai `m` dan `SlideUp` dari `ui/motion.tsx` di dalam `MotionProvider`, paling lama 250 ms, hanya `transform` dan `opacity`. Isi yang dirender server jangan mulai dari `opacity: 0`.
 
 ## Aturan isolasi tenant (paling penting)
 
@@ -144,6 +165,7 @@ const { db } = await requireTenantPage("owner");
 ## Ditunda ke sprint lain
 
 - WAHA tidak dibuat (keputusan: Fonnte saja).
+- Gambar layar di halaman depan (`src/components/marketing`) masih memakai tampilan lama; ambil ulang di tahap 1E.
 - Unggah bukti transfer oleh pelanggan (F8.6, P1, khusus Pro): belum dibuat. Kanban (F5.8, P1) belum dibuat.
 - Halaman legal (syarat dan privasi) belum ada, jadi belum ditautkan di kaki halaman depan. Testimoni menunggu laundry percontohan.
 - PWA (F13), masuk sebagai owner oleh admin (impersonate, P1): belum dibuat. Laporan status terkirim dari webhook Fonnte: belum dibuat.

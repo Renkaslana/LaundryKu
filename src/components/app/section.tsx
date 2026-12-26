@@ -10,7 +10,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="bg-card space-y-6 rounded-xl border p-4 sm:p-6">
+    <section className="bg-card shadow-card space-y-6 rounded-xl border p-4 sm:p-6">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{title}</h2>
         {description && (

@@ -14,12 +14,12 @@ export default async function AdminLayout({
     where: { status: "pending" },
   });
   return (
-    <>
-      <header className="bg-card border-b">
+    <div className="isolate min-h-dvh overflow-x-clip">
+      <header className="band bg-band text-band-foreground">
         <div className="mx-auto max-w-5xl">
           <div className="flex h-16 items-center justify-between px-4 md:px-8">
             <Link href="/admin" className="flex h-11 items-center">
-              <Wordmark />
+              <Wordmark inverted />
             </Link>
             <UserMenu name={user.name} role="Admin LaundryKu" />
           </div>
@@ -27,6 +27,6 @@ export default async function AdminLayout({
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 md:px-8">{children}</main>
-    </>
+    </div>
   );
 }

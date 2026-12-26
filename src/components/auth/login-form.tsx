@@ -137,7 +137,7 @@ export function LoginForm({
                   className={cn(
                     "focus-visible:ring-ring/50 min-h-11 w-full rounded-lg border px-3 py-2 text-left text-sm outline-none focus-visible:ring-[3px]",
                     identifier === email
-                      ? "border-primary bg-primary/5"
+                      ? "border-primary bg-tone-blue-soft"
                       : "hover:bg-secondary",
                   )}
                 >

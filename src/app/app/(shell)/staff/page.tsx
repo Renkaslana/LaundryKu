@@ -47,12 +47,12 @@ export default async function StaffPage() {
         action={!isFull && <AddCashierButton />}
       />
       {isFull && (
-        <p className="bg-card mb-4 rounded-xl border p-4 text-sm">
+        <p className="bg-card shadow-card mb-4 rounded-xl border p-4 text-sm">
           Batas kasir di paket Anda sudah tercapai. Nonaktifkan kasir lain atau
           pindah ke paket Pro untuk menambah.
         </p>
       )}
-      <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+      <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
         {cashiers.map((c) => (
           <li key={String(c.id)}>
             <Link

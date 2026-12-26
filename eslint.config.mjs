@@ -41,8 +41,23 @@ const config = [
               regex: "generated/prisma(/(client|internal/.*)(\\.\\w+)?)?$",
               message: rawPrisma,
             },
+            {
+              // Yang boleh dipakai layar hanya fungsi di src/data, bukan isi mock-nya.
+              group: ["@/data/mock", "@/data/mock/*"],
+              message: "Ambil data lewat fungsi di src/data (PRD §21.1).",
+            },
           ],
         },
+      ],
+    },
+  },
+  {
+    // Lapisan data fase 1 harus tetap jalan tanpa backend.
+    files: ["src/data/**", "src/types/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: ["@/server/*", "@/generated/*", "next/*"] },
       ],
     },
   },

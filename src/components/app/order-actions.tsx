@@ -82,7 +82,7 @@ export function OwnerActions({
   const [cancelling, setCancelling] = useState(false);
   if (status === "cancelled") return null;
   return (
-    <section className="bg-card space-y-4 rounded-xl border p-4 sm:p-6">
+    <section className="bg-card shadow-card space-y-4 rounded-xl border p-4 sm:p-6">
       <h2 className="font-semibold">Koreksi (khusus pemilik)</h2>
       <div className="flex gap-2">
         <NativeSelect

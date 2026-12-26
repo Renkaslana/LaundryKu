@@ -1,9 +1,15 @@
 import {
+  CalendarDays,
+  ChartColumn,
   ChevronRight,
   Circle,
   CircleAlert,
   CircleCheck,
+  HandCoins,
+  Inbox,
   Plus,
+  Wallet,
+  WashingMachine,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -12,16 +18,19 @@ import { PageHeader } from "@/components/app/page-header";
 import { RevenueChart } from "@/components/app/revenue-chart";
 import { Section } from "@/components/app/section";
 import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/ui/stat-card";
 import { formatDate, formatQty, formatRupiah, UNIT_LABELS } from "@/lib/format";
 import { daysBetween, wibDay } from "@/lib/period";
 import { isReadOnlyStatus } from "@/lib/subscription";
-import { cn } from "@/lib/utils";
 import { currentSubscription } from "@/server/plan";
 import { getWaDevice, receivableSummary } from "@/server/queries";
 import { dashboard, openOrderCounts, ordersToday } from "@/server/reports";
 import { requireTenantPage } from "@/server/tenant";
 
 export const metadata: Metadata = { title: "Beranda" };
+
+/** Nominal jutaan harus muat di setengah layar 360 px. */
+const LONG_AMOUNT = "max-sm:[&_.text-2xl]:text-lg";
 
 /** Dasbor (F9). Kasir melihat versi ringkas tanpa omzet (§6). */
 export default async function HomePage() {
@@ -93,7 +102,7 @@ export default async function HomePage() {
       {device?.status === "disconnected" && (
         <div
           role="alert"
-          className="border-destructive/30 bg-destructive/5 mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4"
+          className="border-destructive/30 bg-status-cancelled-soft mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4"
         >
           <CircleAlert
             className="text-destructive size-5 shrink-0"
@@ -114,49 +123,66 @@ export default async function HomePage() {
       {stats && (
         <section
           aria-label="Omzet"
-          className="bg-card mb-4 overflow-hidden rounded-xl border lg:grid lg:grid-cols-3 lg:divide-x"
+          className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4"
         >
-          <Revenue
+          <StatCard
             label="Omzet hari ini"
-            amount={stats.revenue.today}
+            value={formatRupiah(stats.revenue.today)}
+            icon={Wallet}
+            tone="blue"
+            size="large"
             href={`/app/reports?from=${stats.today}&to=${stats.today}`}
-            isMain
+            className="col-span-2 lg:col-span-1"
           />
-          <Revenue
+          <StatCard
             label="Minggu ini"
-            amount={stats.revenue.week}
+            value={formatRupiah(stats.revenue.week)}
+            icon={CalendarDays}
+            tone="teal"
             href={`/app/reports?from=${stats.week}&to=${stats.today}`}
+            className={LONG_AMOUNT}
           />
-          <Revenue
+          <StatCard
             label="Bulan ini"
-            amount={stats.revenue.month}
+            value={formatRupiah(stats.revenue.month)}
+            icon={ChartColumn}
+            tone="violet"
             href="/app/reports"
+            className={LONG_AMOUNT}
           />
         </section>
       )}
-      <div className="mb-6 grid grid-cols-3 gap-3 lg:grid-cols-[1fr_1fr_1fr_1.6fr] lg:gap-4">
-        <Stat
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <StatCard
           label="Masuk hari ini"
           value={today}
+          icon={Inbox}
+          tone="blue"
           href={`/app/orders?from=${wibDay(new Date())}`}
         />
-        <Stat
+        <StatCard
           label="Diproses"
           value={
             (open.received ?? 0) + (open.washing ?? 0) + (open.ironing ?? 0)
           }
+          icon={WashingMachine}
+          tone="violet"
           href="/app/orders"
         />
-        <Stat
+        <StatCard
           label="Siap diambil"
           value={open.done ?? 0}
+          icon={CircleCheck}
+          tone="green"
           href="/app/orders?status=done"
         />
-        <Stat
+        <StatCard
           label={`Piutang, ${receivable.count} order`}
           value={formatRupiah(receivable.amount)}
+          icon={HandCoins}
+          tone="amber"
           href="/app/payments/receivables"
-          className="col-span-3 lg:col-span-1"
+          className={LONG_AMOUNT}
         />
       </div>
       {stats && (
@@ -204,7 +230,7 @@ export default async function HomePage() {
           <h2 id="checklist" className="mb-3 font-semibold">
             Siapkan laundry Anda
           </h2>
-          <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+          <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
             {checklist.map(({ done, label, href }) => (
               <li key={label}>
                 <Link
@@ -237,40 +263,6 @@ export default async function HomePage() {
   );
 }
 
-/** Di HP: hari ini besar di atas, sisanya baris. Di layar lebar: tiga kolom setara. */
-function Revenue({
-  label,
-  amount,
-  href,
-  isMain = false,
-}: {
-  label: string;
-  amount: number;
-  href: string;
-  isMain?: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "hover:bg-secondary block p-4 tabular-nums",
-        !isMain &&
-          "max-lg:flex max-lg:items-baseline max-lg:justify-between max-lg:border-t max-lg:py-3",
-      )}
-    >
-      <span className="text-muted-foreground block text-sm">{label}</span>
-      <span
-        className={cn(
-          "block font-bold lg:text-2xl",
-          isMain ? "text-3xl" : "text-lg",
-        )}
-      >
-        {formatRupiah(amount)}
-      </span>
-    </Link>
-  );
-}
-
 function subscriptionText({
   status,
   endsAt,
@@ -280,29 +272,4 @@ function subscriptionText({
   const days = daysBetween(wibDay(new Date()), wibDay(endsAt));
   if (days < 0) return `${name} berakhir ${formatDate(endsAt)}`;
   return days === 0 ? `${name}, hari terakhir` : `${name}, ${days} hari lagi`;
-}
-
-function Stat({
-  label,
-  value,
-  href,
-  className,
-}: {
-  label: string;
-  value: number | string;
-  href: string;
-  className?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "bg-card hover:bg-secondary flex flex-col justify-between rounded-xl border p-3 sm:p-4",
-        className,
-      )}
-    >
-      <span className="text-muted-foreground block text-sm">{label}</span>
-      <span className="block text-2xl font-bold tabular-nums">{value}</span>
-    </Link>
-  );
 }

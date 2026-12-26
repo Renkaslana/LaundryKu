@@ -1,3 +1,4 @@
+import { HandCoins } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExportButtons } from "@/components/app/export-buttons";
@@ -5,6 +6,7 @@ import { PageHeader, EmptyState } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { PaymentLabel } from "@/components/app/payment-badge";
 import { StatusBadge } from "@/components/app/status-badge";
+import { StatCard } from "@/components/ui/stat-card";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { currentSubscription, hasFeature } from "@/server/plan";
 import { RECEIVABLE_WHERE, receivableSummary } from "@/server/queries";
@@ -51,13 +53,15 @@ export default async function ReceivablesPage({
         title="Piutang"
         action={canExport && <ExportButtons query={{ type: "receivables" }} />}
       />
-      <div className="bg-card mb-6 rounded-xl border p-4 tabular-nums">
-        <p className="text-muted-foreground text-sm">
-          Belum dibayar dari {count} order
-        </p>
-        <p className="text-2xl font-bold">{formatRupiah(amount)}</p>
-      </div>
-      <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+      <StatCard
+        label={`Belum dibayar dari ${count} order`}
+        value={formatRupiah(amount)}
+        icon={HandCoins}
+        tone="amber"
+        size="large"
+        className="mb-6"
+      />
+      <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
         {orders.map((order) => (
           <li key={String(order.id)}>
             <Link

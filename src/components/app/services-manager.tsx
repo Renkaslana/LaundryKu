@@ -59,6 +59,7 @@ export function ServicesManager({
   return (
     <>
       <PageHeader
+        plain={nested}
         title="Layanan & harga"
         description={
           canEdit
@@ -74,7 +75,7 @@ export function ServicesManager({
             : "Minta pemilik menambahkan layanan."}
         </EmptyState>
       ) : (
-        <ul className="bg-card divide-y rounded-xl border">
+        <ul className="bg-card shadow-card divide-y rounded-xl border">
           {services.map((service) => (
             <ServiceItem
               key={service.id}

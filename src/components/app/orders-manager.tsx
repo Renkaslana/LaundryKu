@@ -1,11 +1,13 @@
 "use client";
 
 import { Search, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SlideUp } from "@/components/ui/motion";
 import { Input } from "@/components/ui/input";
 import {
   NativeSelect,
@@ -146,12 +148,12 @@ export function OrdersManager({
               className={cn(
                 "flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium",
                 filters.status === status
-                  ? "border-primary bg-primary/8 text-primary"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "bg-card hover:bg-secondary",
               )}
             >
               {status ? STATUS_LABELS[status] : "Semua"}
-              <span className="tabular-nums opacity-70">
+              <span className="tabular-nums opacity-80">
                 {status ? (counts[status] ?? 0) : allCount}
               </span>
             </Link>
@@ -232,7 +234,7 @@ export function OrdersManager({
             Tidak ada order yang cocok dengan pencarian atau filter ini.
           </EmptyState>
         ) : (
-          <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+          <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
             {orders.map((order) => (
               <li key={order.id} className="hover:bg-secondary/60 flex">
                 <label className="flex w-12 shrink-0 items-center justify-center">
@@ -256,7 +258,7 @@ export function OrdersManager({
                   className="focus-visible:ring-ring/50 min-w-0 flex-1 space-y-1 py-3 pr-4 outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
                 >
                   <span className="flex items-start justify-between gap-3">
-                    <span className="min-w-0 font-medium break-words">
+                    <span className="min-w-0 font-semibold break-words">
                       {order.customerName}
                     </span>
                     <StatusBadge status={order.status} />
@@ -312,29 +314,31 @@ export function OrdersManager({
         )}
       </div>
 
-      {selected.length > 0 && (
-        <div className="bg-card sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mt-4 flex flex-wrap items-center gap-2 rounded-xl border p-3 shadow-lg md:bottom-4">
-          <p className="mr-auto px-1 text-sm font-medium tabular-nums">
-            {selected.length} dipilih
-          </p>
-          {actions?.length ? (
-            actions.map((to, i) => (
-              <Button
-                key={to}
-                variant={i === 0 ? "default" : "outline"}
-                disabled={pending}
-                onClick={() => apply(to)}
-              >
-                {STATUS_ACTIONS[to]}
-              </Button>
-            ))
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              Pilih order dengan status yang sama
+      <AnimatePresence>
+        {selected.length > 0 && (
+          <SlideUp className="bg-card sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mt-4 flex flex-wrap items-center gap-2 rounded-xl border p-3 shadow-lg md:bottom-4">
+            <p className="mr-auto px-1 text-sm font-medium tabular-nums">
+              {selected.length} dipilih
             </p>
-          )}
-        </div>
-      )}
+            {actions?.length ? (
+              actions.map((to, i) => (
+                <Button
+                  key={to}
+                  variant={i === 0 ? "default" : "outline"}
+                  disabled={pending}
+                  onClick={() => apply(to)}
+                >
+                  {STATUS_ACTIONS[to]}
+                </Button>
+              ))
+            ) : (
+              <p className="text-muted-foreground text-sm">
+                Pilih order dengan status yang sama
+              </p>
+            )}
+          </SlideUp>
+        )}
+      </AnimatePresence>
     </>
   );
 }

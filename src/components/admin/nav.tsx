@@ -27,15 +27,15 @@ export function AdminNav({ pending }: { pending: number }) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "focus-visible:ring-ring/50 flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
+              "flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-white/70 focus-visible:ring-inset",
               active
-                ? "border-primary text-primary"
-                : "text-muted-foreground border-transparent",
+                ? "border-white text-white"
+                : "text-band-muted border-transparent hover:text-white",
             )}
           >
             {label}
             {href === "/admin/subscription-payments" && pending > 0 && (
-              <span className="bg-primary text-primary-foreground rounded-full px-2 text-xs tabular-nums">
+              <span className="text-primary rounded-full bg-white px-2 text-xs tabular-nums">
                 {pending}
                 <span className="sr-only"> menunggu</span>
               </span>

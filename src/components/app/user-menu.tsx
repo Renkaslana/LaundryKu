@@ -3,6 +3,7 @@
 import { ChevronDown, LogOut, MonitorX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -33,7 +34,8 @@ export function UserMenu({ name, role }: { name: string; role: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="max-w-48 px-3">
+        <Button variant="ghost" className="max-w-56 px-2">
+          <Avatar name={name} className="size-8 text-xs" />
           <span className="truncate">{name}</span>
           <ChevronDown aria-hidden />
         </Button>

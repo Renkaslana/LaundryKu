@@ -44,7 +44,7 @@ export default async function CashierPage({
             isActive: cashier.isActive,
           }}
         />
-        <dl className="bg-card grid gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-2">
+        <dl className="bg-card shadow-card grid gap-4 rounded-xl border p-4 tabular-nums sm:grid-cols-2">
           <div>
             <dt className="text-muted-foreground text-sm">
               Order dibuat bulan ini
@@ -69,7 +69,7 @@ export default async function CashierPage({
               Order dan pembayaran yang dicatat kasir ini muncul di sini.
             </EmptyState>
           ) : (
-            <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+            <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
               {activity.history.map((item) => (
                 <li key={item.key}>
                   <Link

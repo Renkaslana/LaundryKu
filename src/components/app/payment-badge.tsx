@@ -1,14 +1,15 @@
+import { Badge } from "@/components/ui/badge";
 import type { PaymentStatus } from "@/generated/prisma/enums";
 import { PAYMENT_LABELS } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 
 const COLORS: Record<PaymentStatus, string> = {
-  unpaid: "text-status-cancelled",
-  partial: "text-payment-partial",
-  paid: "text-status-done",
+  unpaid: "bg-status-cancelled-soft text-status-cancelled",
+  partial: "bg-payment-partial-soft text-payment-partial",
+  paid: "bg-status-done-soft text-status-done",
 };
 
-/** Teks berwarna, bukan kotak, supaya tidak bersaing dengan status cucian di sebelahnya. */
+/** Tanpa ikon, supaya mudah dibedakan dari status cucian di sebelahnya. */
 export function PaymentLabel({
   status,
   className,
@@ -17,8 +18,8 @@ export function PaymentLabel({
   className?: string;
 }) {
   return (
-    <span className={cn("shrink-0 font-medium", COLORS[status], className)}>
+    <Badge className={cn(COLORS[status], className)}>
       {PAYMENT_LABELS[status]}
-    </span>
+    </Badge>
   );
 }

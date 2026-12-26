@@ -89,7 +89,7 @@ export default async function LaundriesPage({
           Tidak ada laundry yang cocok dengan pencarian ini.
         </EmptyState>
       ) : (
-        <ul className="bg-card divide-y overflow-hidden rounded-xl border">
+        <ul className="bg-card shadow-card divide-y overflow-hidden rounded-xl border">
           {rows.map((laundry) => (
             <LaundryRow
               key={String(laundry.id)}

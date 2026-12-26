@@ -37,171 +37,173 @@ export default async function StatusPage({ params }: PageProps<"/s/[token]">) {
   );
 
   return (
-    <main className="mx-auto max-w-md space-y-4 px-4 py-6">
-      <header className="flex items-center gap-3">
-        {laundry.logoPath && (
-          // eslint-disable-next-line @next/next/no-img-element -- sudah dikompres saat upload
-          <img
-            src={`/api/files/${laundry.logoPath}`}
-            alt=""
-            className="size-12 shrink-0 rounded-lg object-contain"
-          />
-        )}
-        <div className="min-w-0">
-          <p className="font-bold break-words">{laundry.name}</p>
-          <p className="text-muted-foreground text-sm tabular-nums">
-            {order.code} · {order.customerName}
-          </p>
-        </div>
-      </header>
+    <div className="isolate overflow-x-clip">
+      <main className="mx-auto max-w-md space-y-4 px-4 py-6">
+        <header className="text-band-foreground before:bg-band relative flex items-center gap-3 pb-1 before:absolute before:-inset-x-[100vw] before:-top-6 before:-bottom-20 before:-z-10">
+          {laundry.logoPath && (
+            // eslint-disable-next-line @next/next/no-img-element -- sudah dikompres saat upload
+            <img
+              src={`/api/files/${laundry.logoPath}`}
+              alt=""
+              className="size-12 shrink-0 rounded-lg bg-white object-contain p-1"
+            />
+          )}
+          <div className="min-w-0">
+            <p className="font-bold break-words">{laundry.name}</p>
+            <p className="text-band-muted text-sm tabular-nums">
+              {order.code} · {order.customerName}
+            </p>
+          </div>
+        </header>
 
-      <section className="bg-card rounded-xl border p-5">
-        <h1 className="text-2xl font-bold tracking-tight text-balance">
-          {HEADLINES[order.status]}
-        </h1>
-        {inProgress && (
-          <p className="text-muted-foreground mt-1">
-            Perkiraan selesai {order.estimatedDoneAt}
-          </p>
-        )}
-        {order.status === "done" && laundry.openingHours && (
-          <p className="text-muted-foreground mt-1">
-            Jam buka: {laundry.openingHours}
-          </p>
-        )}
-        {order.timeline.length > 0 && (
-          <ol className="mt-5">
-            {order.timeline.map(({ status, state, at }, i) => (
-              <li
-                key={status}
-                aria-current={state === "current" ? "step" : undefined}
-                className="relative flex gap-3 pb-5 last:pb-0"
-              >
-                {i < order.timeline.length - 1 && (
+        <section className="bg-card shadow-card rounded-xl border p-5">
+          <h1 className="text-2xl font-bold tracking-tight text-balance">
+            {HEADLINES[order.status]}
+          </h1>
+          {inProgress && (
+            <p className="text-muted-foreground mt-1">
+              Perkiraan selesai {order.estimatedDoneAt}
+            </p>
+          )}
+          {order.status === "done" && laundry.openingHours && (
+            <p className="text-muted-foreground mt-1">
+              Jam buka: {laundry.openingHours}
+            </p>
+          )}
+          {order.timeline.length > 0 && (
+            <ol className="mt-5">
+              {order.timeline.map(({ status, state, at }, i) => (
+                <li
+                  key={status}
+                  aria-current={state === "current" ? "step" : undefined}
+                  className="relative flex gap-3 pb-5 last:pb-0"
+                >
+                  {i < order.timeline.length - 1 && (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute top-6 left-3 h-full w-0.5 -translate-x-1/2",
+                        state === "done" ? "bg-primary" : "bg-border",
+                      )}
+                    />
+                  )}
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute top-6 left-3 h-full w-0.5 -translate-x-1/2",
-                      state === "done" ? "bg-primary" : "bg-border",
+                      "bg-card relative flex size-6 shrink-0 items-center justify-center rounded-full border-2",
+                      state !== "upcoming" && "border-primary",
+                      state === "done" && "bg-primary text-primary-foreground",
                     )}
-                  />
-                )}
-                <span
-                  aria-hidden
-                  className={cn(
-                    "bg-card relative flex size-6 shrink-0 items-center justify-center rounded-full border-2",
-                    state !== "upcoming" && "border-primary",
-                    state === "done" && "bg-primary text-primary-foreground",
-                  )}
-                >
-                  {state === "done" && <Check className="size-3.5" />}
-                  {state === "current" && (
-                    <span className="bg-primary size-2.5 rounded-full" />
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "flex min-w-0 flex-1 justify-between gap-3",
-                    state === "current" && "font-semibold",
-                    state === "upcoming" && "text-muted-foreground",
-                  )}
-                >
-                  {STATUS_LABELS[status]}
-                  {at && (
-                    <span className="text-muted-foreground shrink-0 text-sm font-normal tabular-nums">
-                      {at}
-                    </span>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <section className="bg-card rounded-xl border p-5 tabular-nums">
-        <h2 className="mb-3 font-semibold">Rincian</h2>
-        <ul className="space-y-2">
-          {order.items.map((item, i) => (
-            <li key={i} className="flex justify-between gap-4">
-              <span className="min-w-0 break-words">
-                {item.name}{" "}
-                <span className="text-muted-foreground">{item.qty}</span>
-              </span>
-              <span className="shrink-0">{item.subtotal}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-3 space-y-1 border-t pt-3">
-          {order.discount && <Row label="Diskon">−{order.discount}</Row>}
-          <Row label="Total" strong>
-            {order.total}
-          </Row>
-          {order.status !== "cancelled" && (
-            <>
-              {order.paid && <Row label="Sudah dibayar">{order.paid}</Row>}
-              <Row label="Pembayaran">
-                <PaymentLabel status={order.paymentStatus} />
-              </Row>
-            </>
-          )}
-        </dl>
-      </section>
-
-      {order.remaining && (
-        <section className="bg-card rounded-xl border p-5">
-          <h2 className="font-semibold">
-            {order.paid ? "Sisa tagihan" : "Tagihan"}{" "}
-            <span className="tabular-nums">{order.remaining}</span>
-          </h2>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {laundry.qrisPath || laundry.bankAccountNumber
-              ? `Bisa dibayar sekarang atau saat mengambil cucian. Dana langsung masuk ke ${laundry.name}.`
-              : "Bisa dibayar saat mengambil cucian."}
-          </p>
-          {laundry.qrisPath && (
-            // eslint-disable-next-line @next/next/no-img-element -- sudah dikompres saat upload
-            <img
-              src={`/api/files/${laundry.qrisPath}`}
-              alt={`Kode QRIS ${laundry.name}`}
-              className="mx-auto mt-4 w-full max-w-72 rounded-lg border bg-white p-2"
-            />
-          )}
-          {laundry.bankAccountNumber && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-              <div className="min-w-0">
-                <p className="text-muted-foreground text-sm">
-                  Transfer {laundry.bankName}
-                </p>
-                <p className="font-semibold break-all tabular-nums">
-                  {laundry.bankAccountNumber}
-                </p>
-                <p className="text-sm break-words">
-                  a.n. {laundry.bankAccountName}
-                </p>
-              </div>
-              <CopyButton text={laundry.bankAccountNumber}>Salin</CopyButton>
-            </div>
+                  >
+                    {state === "done" && <Check className="size-3.5" />}
+                    {state === "current" && (
+                      <span className="bg-primary size-2.5 rounded-full" />
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      "flex min-w-0 flex-1 justify-between gap-3",
+                      state === "current" && "font-semibold",
+                      state === "upcoming" && "text-muted-foreground",
+                    )}
+                  >
+                    {STATUS_LABELS[status]}
+                    {at && (
+                      <span className="text-muted-foreground shrink-0 text-sm font-normal tabular-nums">
+                        {at}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
           )}
         </section>
-      )}
 
-      <Button asChild variant="outline" size="lg" className="w-full">
-        <a
-          href={`https://wa.me/${laundry.phone}?text=${waText}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <MessageCircle aria-hidden />
-          Tanya lewat WhatsApp
-        </a>
-      </Button>
-      {laundry.address && (
-        <p className="text-muted-foreground text-center text-sm break-words whitespace-pre-line">
-          {laundry.address}
-        </p>
-      )}
-    </main>
+        <section className="bg-card shadow-card rounded-xl border p-5 tabular-nums">
+          <h2 className="mb-3 font-semibold">Rincian</h2>
+          <ul className="space-y-2">
+            {order.items.map((item, i) => (
+              <li key={i} className="flex justify-between gap-4">
+                <span className="min-w-0 break-words">
+                  {item.name}{" "}
+                  <span className="text-muted-foreground">{item.qty}</span>
+                </span>
+                <span className="shrink-0">{item.subtotal}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-3 space-y-1 border-t pt-3">
+            {order.discount && <Row label="Diskon">−{order.discount}</Row>}
+            <Row label="Total" strong>
+              {order.total}
+            </Row>
+            {order.status !== "cancelled" && (
+              <>
+                {order.paid && <Row label="Sudah dibayar">{order.paid}</Row>}
+                <Row label="Pembayaran">
+                  <PaymentLabel status={order.paymentStatus} />
+                </Row>
+              </>
+            )}
+          </dl>
+        </section>
+
+        {order.remaining && (
+          <section className="bg-card shadow-card rounded-xl border p-5">
+            <h2 className="font-semibold">
+              {order.paid ? "Sisa tagihan" : "Tagihan"}{" "}
+              <span className="tabular-nums">{order.remaining}</span>
+            </h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {laundry.qrisPath || laundry.bankAccountNumber
+                ? `Bisa dibayar sekarang atau saat mengambil cucian. Dana langsung masuk ke ${laundry.name}.`
+                : "Bisa dibayar saat mengambil cucian."}
+            </p>
+            {laundry.qrisPath && (
+              // eslint-disable-next-line @next/next/no-img-element -- sudah dikompres saat upload
+              <img
+                src={`/api/files/${laundry.qrisPath}`}
+                alt={`Kode QRIS ${laundry.name}`}
+                className="mx-auto mt-4 w-full max-w-72 rounded-lg border bg-white p-2"
+              />
+            )}
+            {laundry.bankAccountNumber && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="min-w-0">
+                  <p className="text-muted-foreground text-sm">
+                    Transfer {laundry.bankName}
+                  </p>
+                  <p className="font-semibold break-all tabular-nums">
+                    {laundry.bankAccountNumber}
+                  </p>
+                  <p className="text-sm break-words">
+                    a.n. {laundry.bankAccountName}
+                  </p>
+                </div>
+                <CopyButton text={laundry.bankAccountNumber}>Salin</CopyButton>
+              </div>
+            )}
+          </section>
+        )}
+
+        <Button asChild variant="outline" size="lg" className="w-full">
+          <a
+            href={`https://wa.me/${laundry.phone}?text=${waText}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle aria-hidden />
+            Tanya lewat WhatsApp
+          </a>
+        </Button>
+        {laundry.address && (
+          <p className="text-muted-foreground text-center text-sm break-words whitespace-pre-line">
+            {laundry.address}
+          </p>
+        )}
+      </main>
+    </div>
   );
 }
 

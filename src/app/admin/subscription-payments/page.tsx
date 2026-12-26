@@ -43,7 +43,7 @@ export default async function PaymentsPage() {
             return (
               <li
                 key={String(p.id)}
-                className="bg-card grid gap-4 rounded-xl border p-4 sm:grid-cols-[10rem_1fr] sm:p-6"
+                className="bg-card shadow-card grid gap-4 rounded-xl border p-4 sm:grid-cols-[10rem_1fr] sm:p-6"
               >
                 <a
                   href={`/api/proofs/${p.id}`}
@@ -86,7 +86,7 @@ export default async function PaymentsPage() {
           <h2 id="reviewed" className="mb-3 font-semibold">
             Sudah diperiksa
           </h2>
-          <ul className="bg-card divide-y rounded-xl border tabular-nums">
+          <ul className="bg-card shadow-card divide-y rounded-xl border tabular-nums">
             {reviewed.map((p) => (
               <li
                 key={String(p.id)}
