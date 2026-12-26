@@ -56,7 +56,7 @@ pnpm db:migrate --name <nama>       # setelah mengubah schema.prisma
 | `src/server/queue.ts`, `worker.ts`              | Antrean BullMQ, jadwal, dan pemroses job                                                                                                                        |
 | `src/server/services/whatsapp/`                 | Gateway (Fonnte, fake), isi pesan, pengiriman, perangkat, pengingat                                                                                             |
 | `src/server/crypto.ts`                          | Enkripsi token                                                                                                                                                  |
-| `src/components/marketing/`                     | Halaman depan: gambar layar asli, nota, kalkulator, `motion.tsx` (GSAP dan Lenis)                                                                               |
+| `src/components/marketing/`                     | Halaman depan, satu file per bagian; teks di `content.ts`, gerak gulir di `motion.tsx`                                                                          |
 | `src/server/public-plans.ts`                    | Paket untuk halaman depan, tanpa sesi                                                                                                                           |
 | `src/components/app/form.tsx`                   | Field form dan `submitTo()`                                                                                                                                     |
 | `src/lib/`                                      | Kode murni: `schemas.ts` (Zod, dipakai client dan server), `order-calc.ts`, `order-status.ts`, `payment.ts`, `period.ts` (tanggal WIB), `phone.ts`, `format.ts` |
@@ -141,7 +141,7 @@ const { db } = await requireTenantPage("owner");
 - **Rahasia:** `device_token` dienkripsi AES-256-GCM dan terikat ke laundry-nya (`sealToken()`/`openToken()`); jangan dicatat di log atau dikirim ke client. Rahasia tidak boleh berawalan `NEXT_PUBLIC_`.
 - **Waktu:** disimpan sebagai `timestamptz`, ditampilkan dalam WIB. Sesi database dikunci ke UTC di `prisma.ts` karena adapter-pg v7 membuang offset; jangan dihapus.
 - **UI:** Bahasa Indonesia sehari-hari, mobile-first 360 px, target sentuh ≥ 44 px (Button, Input, dan Select sudah disesuaikan; komponen shadcn baru biasanya lebih kecil), warna dari token di `globals.css`.
-- **Halaman depan:** harga dari tabel `plans`, jangan ditulis tangan. Tidak ada testimoni, angka, atau fitur karangan; setiap klaim harus cocok dengan aplikasi. Gerak hanya di `motion.tsx` dan `marketing.css`: `transform`/`opacity`, mati saat `prefers-reduced-motion`, dan isi tetap terbaca tanpa skrip. GSAP dan Lenis hanya untuk halaman ini dan dimuat belakangan. Teks hero jangan dipudarkan (menunda LCP).
+- **Halaman depan:** harga dari tabel `plans`, jangan ditulis tangan. Tidak ada testimoni, angka, atau fitur karangan; setiap klaim harus cocok dengan aplikasi. Gerak hanya di `motion.tsx` dan `marketing.css`: `transform`/`opacity`, mati saat `prefers-reduced-motion`, dan isi tetap terbaca tanpa skrip. GSAP hanya untuk halaman ini, khusus gerak gulir, dan dimuat belakangan; Motion untuk menu dan FAQ. Jangan pakai keduanya di elemen yang sama. Hanya bagian Fitur yang berhenti saat digulir, dan hanya di laptop. Foto asli milik pemilik, jangan diganti gambar buatan. Teks hero jangan dipudarkan (menunda LCP).
 - **ID** bertipe `bigint`. Better Auth mengembalikannya sebagai string; `getSession()` milik kita sudah mengubahnya.
 - **Migrasi** yang sudah di-commit jangan diubah; buat migrasi baru.
 
@@ -157,7 +157,8 @@ const { db } = await requireTenantPage("owner");
 - `created_at` ditambahkan di `subscription_payments` dan `notifications`.
 - Pendaftaran bawaan Better Auth dimatikan. Owner mendaftar lewat `registerLaundry()` (laundry + user + trial).
 - `users.phone` unik karena dipakai untuk login. `laundries` mendapat `opening_hours` (F2), `onboarded_at`, serta `invoice_period` dan `invoice_sequence` (penghitung kode nota, mulai dari 1 tiap bulan).
-- Halaman depan memakai animasi CSS untuk judul, bukan SplitText (§16.2), dan tombol "Lihat Demo" diganti tautan ke cara kerja.
+- Halaman depan mengikuti brief pemilik (Desember 2026), bukan susunan §16: tujuh bagian, tanpa kalkulator dan tabel perbandingan, tanpa Lenis. Judul memakai animasi CSS, bukan SplitText. "Lihat Demo" menggulir ke Fitur karena demo publik belum ada.
+- Halaman depan hanya menampilkan Basic dan Pro. Enterprise dari brief dihapus atas keputusan pemilik.
 - Grafik dasbor dibuat sendiri (`revenue-chart.tsx`), tanpa Recharts dan TanStack Table (§11).
 - Kasir bisa melihat halaman Layanan (§6), walau §14.2 menulisnya khusus owner.
 - Prisma ditahan di v7 karena Better Auth 1.7 belum mendukung v8.
@@ -165,8 +166,7 @@ const { db } = await requireTenantPage("owner");
 ## Ditunda ke sprint lain
 
 - WAHA tidak dibuat (keputusan: Fonnte saja).
-- Gambar layar di halaman depan (`src/components/marketing`) masih memakai tampilan lama; ambil ulang di tahap 1E.
 - Unggah bukti transfer oleh pelanggan (F8.6, P1, khusus Pro): belum dibuat. Kanban (F5.8, P1) belum dibuat.
-- Halaman legal (syarat dan privasi) belum ada, jadi belum ditautkan di kaki halaman depan. Testimoni menunggu laundry percontohan.
+- Halaman legal (syarat dan privasi) belum ada, jadi belum ditautkan di kaki halaman depan. Testimoni menunggu laundry percontohan: isi `TESTIMONIALS` di `content.ts`, lalu bagian dan menunya muncul sendiri.
 - PWA (F13), masuk sebagai owner oleh admin (impersonate, P1): belum dibuat. Laporan status terkirim dari webhook Fonnte: belum dibuat.
 - Sebelum produksi (Sprint 7): `Dockerfile.worker` (`tsx` masih devDependency), kosongkan `WHATSAPP_GATEWAY`, isi `ENCRYPTION_KEY`, `SMTP_URL`, dan `BILLING_*`, pindahkan `storage.ts` ke S3/R2 atau volume permanen, dan pastikan reverse proxy menimpa `X-Forwarded-For` karena rate limit bergantung padanya.
